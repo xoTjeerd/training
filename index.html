@@ -231,11 +231,28 @@ const fkg=k=>k==null?'nog leeg':(+k===0?'eigen gewicht':String(k).replace('.',',
 const fk=k=>k==null?'?':(+k===0?'LG':String(k).replace('.',','));
 const fdate=(ts,y)=>new Date(ts).toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long',...(y?{year:'numeric'}:{})});
 
-const defProg=()=>({days:Object.fromEntries(Object.entries(DEF).map(([d,a])=>[d,{items:a.map(id=>{const e=LIB.find(x=>x.id===id);return{ex:id,s:e.s,r:e.r,kg:e.kg}})}])),custom:[]});
-let prog=ls.get('gym.prog',null)||defProg();
+// standaard sets, reps en kg per sessie (0 kg = eigen gewicht), opgegeven op 20 december 2026
+const DEFV={
+ d1:{'incline-bb':[3,12,90],'fly-machine':[3,12,55],'lat-pd-plate':[3,12,110],'seated-curl':[3,12,20],'lying-ext':[3,12,12.5],'hlr':[3,12,0],'pallof':[3,12,15],'machine-ab':[3,12,10],'bw-lunge':[3,10,0],'seated-leg-curl':[3,12,42.5]},
+ d2:{'db-incline-hammer':[3,12,20],'lat-pd':[3,12,110],'row-plate':[3,12,62.5],'lateral':[3,12,10],'preacher':[3,12,25],'rope-pd':[3,12,15],'pallof':[3,12,15],'hkr':[3,12,0],'crunch':[3,15,0]},
+ d3:{'leg-press-plate':[3,12,80],'sldl':[3,12,40],'db-bench':[3,12,20],'cable-oh-row':[3,12,52],'bb-curl':[3,12,25],'cable-oh-ext':[3,12,14],'pallof':[3,12,15],'ab-crunch':[3,15,0],'hlr':[3,10,0]},
+ los:{'plate-atw':[2,20,15],'plate-chop':[2,20,15],'plate-swing':[2,10,15],'plate-1leg':[2,20,15]}};
+for(const d of ['los','d3','d2','d1'])for(const [id,[s,r,kg]] of Object.entries(DEFV[d])){const e=LIB.find(x=>x.id===id);if(e)Object.assign(e,{s,r,kg})}
+const PV=2;
+// zet de nieuwe standaardwaarden in een programma (en lopende sessie) dat al bewaard was
+function migrate(p){
+  if(!p?.days||(p.v||1)>=PV)return false;
+  for(const d in p.days)p.days[d].items.forEach(it=>{const x=DEFV[d]?.[it.ex];if(x)[it.s,it.r,it.kg]=x});
+  p.v=PV;
+  if(active?.items)active.items.forEach(it=>{const x=DEFV[active.day]?.[it.ex];if(x&&!it.log){[it.s,it.r,it.kg]=x}});
+  return true;
+}
+const defProg=()=>({v:PV,days:Object.fromEntries(Object.entries(DEF).map(([d,a])=>[d,{items:a.map(id=>{const e=LIB.find(x=>x.id===id),x=DEFV[d][id]||[e.s,e.r,e.kg];return{ex:id,s:x[0],r:x[1],kg:x[2]}})}])),custom:[]});
 let last=ls.get('gym.last',{});
 let hist=ls.get('gym.hist',[]);
 let active=ls.get('gym.active',null);
+let prog=ls.get('gym.prog',null)||defProg();
+const migLocal=migrate(prog);
 if(!active){const od=ls.get('gym.drafts',{});const k=Object.keys(od).find(d=>od[d]?.items?.some(i=>i.log));if(k)active={day:k,items:od[k].items,ts:Date.now()};}
 let view=ls.get('gym.view','home');if(view==='session'&&!active)view='home';
 let rest=ls.get('gym.rest',90),tEnd=0,tInt=null,ac=null;
@@ -280,6 +297,7 @@ const saveActive=()=>{ls.set('gym.active',active);clearTimeout(at);at=setTimeout
 addEventListener('online',flush);
 setInterval(flush,30000);
 const saveProg=()=>{ls.set('gym.prog',prog);put('state/program',prog)};
+if(migLocal){saveProg();ls.set('gym.active',active)}
 let editing=false;
 const go=v=>{view=v;editing=false;ls.set('gym.view',v);render();scrollTo({top:0})};
 
@@ -287,7 +305,12 @@ const back='<button class="nb" data-a="home"><svg viewBox="0 0 24 24" fill="none
 const menuBtn='<button class="nb r" data-a="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>';
 
 const infoIco='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l6-3.5z" fill="currentColor" stroke="none"/></svg>';
-const VIDS={'incline-bb':'https://www.youtube.com/shorts/2jwqJh21H0Y'};
+const VIDS={'incline-bb':'https://www.youtube.com/shorts/2jwqJh21H0Y',
+ 'fly-machine':'https://www.youtube.com/shorts/tNxJ9oMvAAI','lat-pd-plate':'https://www.youtube.com/shorts/RpywMPitOfs',
+ 'seated-curl':'https://www.youtube.com/shorts/uH3eBjuvhvI','lying-ext':'https://www.youtube.com/shorts/VF5gna0M_YM',
+ 'hlr':'https://www.youtube.com/shorts/2TNsm-KulYw','pallof':'https://www.youtube.com/shorts/aqh6L6s3ZhI',
+ 'machine-ab':'https://www.youtube.com/shorts/_BvTPMHfRQA','bw-lunge':'https://www.youtube.com/shorts/mJilHWIBWO8',
+ 'seated-leg-curl':'https://www.youtube.com/shorts/_lgE0gPvbik'};
 const okVid=u=>/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u||'');
 const myVid=e=>{const pv=prog.vids||{};return e.id in pv?pv[e.id]:VIDS[e.id]};
 const vidUrl=e=>okVid(myVid(e))?myVid(e):'https://www.youtube.com/results?search_query='+encodeURIComponent(e.n+' exercise form');
@@ -569,6 +592,7 @@ async function pull(){
   if(map['state/program']?.days&&!P('state/program')){prog={custom:[],...map['state/program']};ls.set('gym.prog',prog)}
   else if(!map['state/program']&&ls.get('gym.prog',null))put('state/program',prog);
   if(!P('state/active')&&'state/active' in map){const a=map['state/active'];active=a&&a.items?a:null;ls.set('gym.active',active);if(!active&&view==='session')view='home'}
+  if(migrate(prog)){saveProg();saveActive()}
   const L={},H=[];
   for(const r of rows){if(r.k.startsWith('last/')&&r.v?.ex)L[r.v.ex]=r.v;if(r.k.startsWith('sessions/')&&r.v?.id)H.push(r.v)}
   for(const k in pending){const v=pending[k];if(v&&!v.__del){if(k.startsWith('last/'))L[v.ex]=v;if(k.startsWith('sessions/')&&!H.some(h=>h.id===v.id))H.push(v)}}
