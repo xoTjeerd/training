@@ -47,6 +47,7 @@ main.s{padding-bottom:110px}
 .rowb+.rowb::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
 .rowb .lbl{flex:1}
 .rowb small{display:block;color:var(--mute);font-size:15px}
+.tag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;background:var(--fill);color:var(--blue);font-size:12px;font-weight:600;vertical-align:2px}
 .lrow{display:flex;align-items:center;background:var(--card)}
 .lrow .rowb{flex:1}
 .xs{width:44px;height:44px;flex:none;margin-right:6px;border-radius:50%;color:var(--mute);font-size:14px}
@@ -436,8 +437,10 @@ function hopen(k){
 }
 function newSession(){
   const start=d=>{active={day:d,ts:Date.now(),items:prog.days[d].items.map(it=>({u:uid(),...it,log:null}))};saveActive();stopT();go('session')};
+  const lh=hist[0];
   sheet('Nieuwe sessie',`<p class="meta" style="margin:0 0 12px">Kies een sjabloon.</p><div class="menu">${Object.keys(DAYN).map(d=>{const its=prog.days[d].items,gs=[...new Set(its.map(i=>ex(i.ex).m))];
-    return `<button class="rowb" data-d="${d}"><span class="lbl">${DAYN[d]}<small>${its.length} oefeningen · ${esc(gs.join(', '))}</small></span><span class="chev">&#8250;</span></button>`}).join('')}</div>`,b=>{
+    const isLast=lh&&lh.day===d;
+    return `<button class="rowb" data-d="${d}"><span class="lbl">${DAYN[d]}${isLast?`<span class="tag">Laatst gedaan · ${esc(new Date(lh.ts).toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'}))}</span>`:''}<small>${its.length} oefeningen · ${esc(gs.join(', '))}</small></span><span class="chev">&#8250;</span></button>`}).join('')}</div>`,b=>{
     b.addEventListener('click',ev=>{const t=ev.target.closest('[data-d]');if(!t)return;const d=t.dataset.d;close();
       if(active&&doneN(active))ask('Lopende sessie vervangen?','Je hebt al input in je lopende sessie van '+DAYN[active.day]+'. Die gaat verloren als je een nieuwe sessie start.','Nieuwe starten',()=>start(d));
       else start(d)})});
