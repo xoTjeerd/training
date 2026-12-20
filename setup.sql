@@ -11,6 +11,10 @@ create table if not exists public.gym_kv (
 
 alter table public.gym_kv enable row level security;
 
+-- Alleen ingelogde gebruikers mogen via de app bij de tabel (anoniem niet).
+revoke all on public.gym_kv from anon;
+grant select, insert, update, delete on public.gym_kv to authenticated;
+
 -- Iedere gebruiker ziet en wijzigt alleen zijn eigen rijen.
 drop policy if exists "eigen rijen" on public.gym_kv;
 create policy "eigen rijen" on public.gym_kv
