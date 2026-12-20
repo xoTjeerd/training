@@ -47,6 +47,10 @@ main.s{padding-bottom:110px}
 .rowb+.rowb::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
 .rowb .lbl{flex:1}
 .rowb small{display:block;color:var(--mute);font-size:15px}
+.lrow{display:flex;align-items:center;background:var(--card)}
+.lrow .rowb{flex:1}
+.xs{width:44px;height:44px;flex:none;margin-right:6px;border-radius:50%;color:var(--mute);font-size:14px}
+.xs:hover{color:var(--red)}
 .chev{color:var(--mute);font-size:22px;line-height:1}
 .big{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border-radius:12px;font-weight:600;font-size:17px;background:var(--blue);color:#fff}
 .tint{background:var(--fill);color:var(--blue)}
@@ -305,7 +309,7 @@ function erow(it,i,n){const e=ex(it.ex);
 
 function render(){
   if(sbOn&&!user)return renderLogin();
-  const m=$('main');$('navR').innerHTML=menuBtn;$('mainW').className=view==='session'?'s':'';
+  const m=$('main');$('navR').innerHTML='';$('mainW').className=view==='session'?'s':'';
   $('tb').classList.toggle('on',view==='session');
   if(view==='hist'){
     $('navL').innerHTML=back;$('navT').textContent='Geschiedenis';
@@ -318,7 +322,7 @@ function render(){
   if(view==='session'&&active){
     const n=active.items.length,d=doneN(active);
     $('navL').innerHTML=back;$('navT').textContent=DAYN[active.day];
-    $('navR').innerHTML=`<button class="nb r" data-a="edit" style="font-weight:${editing?600:400}">${editing?'Klaar':'Wijzig'}</button>`+menuBtn;
+    $('navR').innerHTML=`<button class="nb r" data-a="edit" style="font-weight:${editing?600:400}">${editing?'Klaar':'Wijzig'}</button>`;
     if(editing){m.innerHTML=`<h1>${DAYN[active.day]}</h1><p class="sub">Verplaats of verwijder oefeningen.</p><div class="group">${active.items.map((it,i)=>erow(it,i,n)).join('')}</div>
       <div class="foot"><button class="big tint" data-a="add">Oefening toevoegen</button><button class="big" data-a="edit">Klaar</button></div>`;drawTimer();return}
     m.innerHTML=`<h1>${DAYN[active.day]}</h1><p class="sub">${d} van ${n} oefeningen klaar</p><div class="bar"><i style="width:${n?d/n*100:0}%"></i></div>
@@ -332,16 +336,20 @@ function render(){
     return;
   }
   $('navL').innerHTML='';$('navT').textContent='';
-  const lh=hist[0];
-  m.innerHTML=`<h1>Training</h1><p class="sub">${esc(fdate(Date.now()))}</p>
-   ${active?`<div class="hero"><span class="cap">Lopende sessie</span><h2>${DAYN[active.day]}</h2><p>${doneN(active)} van ${active.items.length} oefeningen klaar</p><div class="bar"><i style="width:${active.items.length?doneN(active)/active.items.length*100:0}%"></i></div><button class="big" data-a="resume">Ga verder</button></div>`:''}
-   <button class="big ${active?'tint':''}" data-a="new">Nieuwe sessie</button>
-   ${lh?`<p class="hd">Laatste training</p><div class="group"><button class="rowb" data-a="hist"><span class="lbl">${esc(DAYN[lh.day]||lh.day)}<small>${esc(fdate(lh.ts))} · ${lh.items.length} oefeningen</small></span><span class="chev">&#8250;</span></button></div>`:''}
-   <p class="note" id="syncNote">${esc(noteText())}</p>`;
+  m.innerHTML=`<h1 style="margin-bottom:8px">Gym training</h1>
+   <p class="hd">Lopende sessies</p>
+   <div class="group">${active?`<div class="lrow"><button class="rowb" data-a="resume"><span class="lbl">${DAYN[active.day]}<small>${doneN(active)} van ${active.items.length} klaar · gestart ${esc(fdate(active.ts||Date.now()))}</small></span><span class="chev">&#8250;</span></button><button class="xs" data-a="adel" aria-label="Lopende sessie verwijderen">&#x2715;</button></div>`
+     :'<p class="empty" style="padding:16px">Geen lopende sessie.</p>'}</div>
+   <button class="big" data-a="new" style="margin-top:16px">Nieuwe sessie</button>
+   <p class="hd">Afgeronde sessies</p>
+   <div class="group">${hist.length?hist.map((h,k)=>`<button class="rowb" data-a="hopen" data-i="${k}"><span class="lbl">${esc(DAYN[h.day]||h.day)}<small>${esc(fdate(h.ts,true))} · ${h.items.length} ${h.items.length===1?'oefening':'oefeningen'}</small></span><span class="chev">&#8250;</span></button>`).join('')
+     :'<p class="empty" style="padding:16px">Nog geen afgeronde sessies.</p>'}</div>
+   <p class="note" id="syncNote">${esc(noteText())}</p>
+   ${user?'<p class="note"><button class="nb" style="display:inline-flex;min-height:44px" data-a="logout">Uitloggen</button></p>':''}`;
 }
 function renderLogin(){
   $('navL').innerHTML='';$('navT').textContent='';$('navR').innerHTML='';$('tb').classList.remove('on');$('mainW').className='';
-  $('main').innerHTML=`<h1>Training</h1><p class="sub">Log in om je trainingen op al je apparaten te zien.</p>
+  $('main').innerHTML=`<h1>Gym training</h1><p class="sub">Log in om je trainingen op al je apparaten te zien.</p>
    <form id="lf" class="group" style="padding:16px;display:grid;gap:12px">
     <div class="fld"><label for="le">E-mail</label><input class="txt" id="le" type="email" autocomplete="username" required></div>
     <div class="fld"><label for="lp">Wachtwoord</label><input class="txt" id="lp" type="password" autocomplete="current-password" required></div>
@@ -396,6 +404,13 @@ function menu(){
       if(m==='new')newSession();else if(m==='out')ask('Uitloggen?','Je gegevens blijven in je account bewaard.','Uitloggen',async()=>{await flush();await sb.auth.signOut()});else go(m)})});
 }
 
+function hopen(k){
+  const h=hist[k];if(!h)return;
+  sheet(`${DAYN[h.day]||h.day}, ${fdate(h.ts,true)}`,`<div class="group">${h.items.map(x=>`<div class="rowb" style="display:block"><span class="mg" style="--c:${MG[x.m]||'#8e8e93'}">${esc(x.m)}</span><div style="font-weight:600;margin:2px 0">${esc(x.n)}</div><small>${x.sets.map((s,j)=>`Set ${j+1}: ${s.r??'?'}${s.kg==null?' reps':' x '+esc(fkg(s.kg))}`).join(' · ')}</small></div>`).join('')}</div>
+   <button class="big tint" id="hdel" style="margin-top:16px;color:var(--red)">Sessie verwijderen</button>`,()=>{
+    $('hdel').onclick=()=>ask('Sessie verwijderen?','Deze sessie verdwijnt uit je afgeronde sessies.','Verwijder',()=>{const x=hist.splice(k,1)[0];ls.set('gym.hist',hist);del('sessions/'+x.id);render()});
+  });
+}
 function newSession(){
   const start=d=>{active={day:d,ts:Date.now(),items:prog.days[d].items.map(it=>({u:uid(),...it,log:null}))};saveActive();stopT();go('session')};
   sheet('Nieuwe sessie',`<p class="meta" style="margin:0 0 12px">Kies een sjabloon.</p><div class="menu">${Object.keys(DAYN).map(d=>{const its=prog.days[d].items,gs=[...new Set(its.map(i=>ex(i.ex).m))];
@@ -517,7 +532,9 @@ function saveSession(){
 document.body.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-a]');if(!t||t.closest('#ov'))return;const i=+t.dataset.i,a=t.dataset.a;
   if(a==='home')return go('home');
-  if(a==='menu')return menu();
+  if(a==='adel')return ask('Lopende sessie verwijderen?','Je ingevulde input van '+DAYN[active.day]+' gaat verloren. Je sjablonen blijven hetzelfde.','Verwijder',()=>{active=null;saveActive();stopT();render()});
+  if(a==='hopen')return hopen(i);
+  if(a==='logout')return ask('Uitloggen?','Je gegevens blijven in je account bewaard.','Uitloggen',async()=>{await flush();await sb.auth.signOut()});
   if(a==='hist')return go('hist');
   if(a==='new')return newSession();
   if(a==='resume')return go('session');
