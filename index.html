@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Training">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Mijn training</title>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f2f7,#000000);--card:light-dark(#ffffff,#1c1c1e);--ink:light-dark(#000000,#ffffff);--mute:light-dark(#6e6e73,#98989f);
+--sep:light-dark(#d1d1d6,#38383a);--fill:light-dark(#7676801f,#7676803d);--blue:light-dark(#007aff,#0a84ff);--green:light-dark(#34c759,#30d158);
+--red:light-dark(#ff3b30,#ff453a);--mat:light-dark(#f9f9fbd9,#1c1c1ed9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;letter-spacing:-.01em;overflow-x:clip}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+nav{position:sticky;top:0;z-index:5;background:var(--mat);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep)}
+nav{padding-top:env(safe-area-inset-top)}
+nav .wrap{display:flex;align-items:center;min-height:48px;gap:8px}
+.wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.vbox{margin:0 auto;border-radius:12px;overflow:hidden;background:#000}
+.vbox iframe{display:block;width:100%;height:100%;border:0}
+.err{color:var(--red);font-size:15px;margin:8px 0 0;min-height:20px}
+nav .t{flex:1;text-align:center;font-weight:600}
+.nb{color:var(--blue);min-height:44px;min-width:44px;padding:0 4px;font-size:17px;display:flex;align-items:center;gap:2px}
+.nb.r{justify-content:flex-end}
+.nb svg{width:22px;height:22px}
+h1{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.02em;margin:12px 0 2px}
+.sub{color:var(--mute);margin:0 0 20px;font-size:15px}
+main{padding-bottom:40px}
+main.s{padding-bottom:110px}
+.hd{font-size:13px;color:var(--mute);margin:24px 16px 8px;text-transform:none}
+.group{background:var(--card);border-radius:12px;overflow:hidden}
+.rowb{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:60px;padding:10px 16px;background:var(--card);position:relative}
+.rowb+.rowb::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.rowb .lbl{flex:1}
+.rowb small{display:block;color:var(--mute);font-size:15px}
+.chev{color:var(--mute);font-size:22px;line-height:1}
+.big{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border-radius:12px;font-weight:600;font-size:17px;background:var(--blue);color:#fff}
+.tint{background:var(--fill);color:var(--blue)}
+.dang{background:var(--fill);color:var(--red)}
+.hero{background:var(--card);border-radius:16px;padding:18px 16px 16px;margin-bottom:12px}
+.hero h2{font-size:22px;margin:2px 0 4px;font-weight:700}
+.hero p{margin:0 0 14px;color:var(--mute);font-size:15px}
+.bar{height:6px;background:var(--fill);border-radius:3px;overflow:hidden;margin:0 0 14px}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:3px;transition:width .3s}
+.cap{font-size:13px;font-weight:600;color:var(--mute)}
+.card{background:var(--card);border-radius:14px;padding:14px 16px 16px;margin-bottom:12px}
+.top{display:flex;align-items:center;gap:8px;min-height:32px}
+.mg{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--c)}
+.mg::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.ok{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--green)}
+.mv{margin-left:auto;display:flex;gap:6px}
+.mv button{width:36px;height:36px;border-radius:50%;background:var(--fill);color:var(--ink);font-size:15px}
+.mv button:disabled{opacity:.3;cursor:default}
+h3{font-size:20px;line-height:1.2;font-weight:600;margin:6px 0 4px}
+.meta{margin:0;color:var(--mute);font-size:15px}
+.meta b{color:var(--ink);font-weight:600}
+.log{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
+.log li{background:var(--fill);border-radius:10px;padding:6px 10px;font-size:15px;font-weight:600}
+.log li span{color:var(--mute);display:block;font-size:13px;font-weight:400}
+.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.btn{min-height:44px;border-radius:10px;background:var(--fill);color:var(--blue);font-weight:600;font-size:15px;padding:0 8px}
+.btn.pri{background:var(--blue);color:#fff}
+.btn.red{color:var(--red)}
+.hd2{display:flex;align-items:flex-start;gap:4px;margin:2px 0 0}
+.ttl{flex:1;text-align:left;font-size:20px;font-weight:600;line-height:1.2;padding:4px 0;min-height:36px}
+.ttl svg{width:17px;height:17px;color:var(--blue);vertical-align:-2px;margin-left:6px}
+.more{width:36px;height:36px;border-radius:50%;color:var(--mute);flex:none;margin:-2px -8px 0 0;display:grid;place-items:center}
+.more svg{width:20px;height:20px}
+.cb{display:block;width:100%;text-align:left;padding:0}
+.f2{display:flex;align-items:center;gap:8px;margin-top:10px}
+.pill{margin-left:auto;background:var(--fill);color:var(--blue);font-weight:600;font-size:15px;padding:6px 16px;border-radius:99px;white-space:nowrap}
+.pill.on{background:var(--blue);color:#fff}
+.erow{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 10px 6px 16px;background:var(--card);position:relative}
+.erow+.erow::before{content:"";position:absolute;top:0;left:52px;right:0;border-top:.5px solid var(--sep)}
+.erow .lbl{flex:1;font-size:16px}
+.erow .lbl small{display:block;font-size:13px;color:var(--c)}
+.minus{width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;line-height:1;flex:none}
+.ud{width:36px;height:36px;border-radius:50%;color:var(--mute);font-size:13px}
+.ud:disabled{opacity:.25;cursor:default}
+.vid{display:flex;gap:8px;margin-top:8px}
+.vid .txt{flex:1}
+.foot{display:grid;gap:10px;margin-top:20px}
+.note{font-size:13px;color:var(--mute);text-align:center;margin:16px 0 0}
+.hrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:.5px solid var(--sep);font-size:15px}
+.hrow span:last-child{color:var(--mute);text-align:right}
+.empty{text-align:center;color:var(--mute);padding:48px 16px}
+/* timer */
+#tb{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--mat);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding:10px 0 max(12px,env(safe-area-inset-bottom));display:none}
+#tb.on{display:block}
+.tl{display:flex;align-items:center;gap:10px}
+.tl .cap{flex:1}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--fill);border-radius:9px;padding:2px;margin:8px 0}
+.seg button{min-height:36px;border-radius:7px;font-size:15px;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 3px 8px rgb(0 0 0/.12),0 0 0 .5px rgb(0 0 0/.04);font-weight:600}
+.run{display:flex;align-items:center;gap:12px}
+.clock{font-size:40px;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-.02em;min-width:110px}
+.run .bar{flex:1;margin:0}
+.run .btn{min-width:72px}
+/* sheet */
+#ov{position:fixed;inset:0;background:rgb(0 0 0/.4);display:none;align-items:flex-end;justify-content:center;z-index:10}
+#ov.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92%;overflow:auto;border-radius:14px 14px 0 0;padding:8px 16px 32px}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--sep);margin:0 auto 8px}
+.sh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sh h4{font-size:20px;font-weight:700;margin:0;flex:1;line-height:1.2}
+.x{width:32px;height:32px;border-radius:50%;background:var(--fill);color:var(--mute);font-size:15px;font-weight:700;flex:none}
+.set{display:grid;grid-template-columns:50px minmax(0,1fr) minmax(0,1fr) 32px;gap:8px;align-items:end;padding:10px 0;border-bottom:.5px solid var(--sep)}
+.set>b{align-self:center;font-size:15px;font-weight:600}
+.set label{font-size:13px;color:var(--mute)}
+.step{display:flex;margin-top:2px;background:var(--card);border-radius:10px;overflow:hidden}
+.step button{width:38px;min-height:44px;color:var(--blue);font-size:22px}
+.step input{width:100%;min-height:44px;border:0;background:transparent;text-align:center;font-size:17px;font-weight:600}
+.del{width:32px;height:32px;border-radius:50%;background:var(--fill);color:var(--mute);font-size:13px;align-self:center;margin-top:16px}
+details{margin-top:14px;background:var(--card);border-radius:12px;padding:12px 16px}
+summary{cursor:pointer;font-weight:500;color:var(--blue)}
+.std{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.std label,.fld label{font-size:13px;color:var(--mute);display:block}
+.txt{width:100%;min-height:44px;border:0;border-radius:10px;background:var(--fill);padding:0 12px;font-size:17px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.pick{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:50px;padding:8px 16px;background:var(--card);position:relative}
+.pick+.pick::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.pick strong{flex:1;font-weight:400}
+.pick .mg{font-size:12px}
+.grp{font-size:13px;color:var(--mute);margin:18px 16px 6px}
+.cues{background:var(--card);border-radius:12px;padding:12px 16px 12px 36px;margin:12px 0 16px}
+.cues li{margin-bottom:6px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;margin-top:6px}
+.chk input{width:22px;height:22px;accent-color:var(--blue)}
+.menu{background:var(--card);border-radius:12px;overflow:hidden}
+#toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:var(--mat);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 8px 30px rgb(0 0 0/.18);padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><span id="navL" style="min-width:88px"></span><span class="t" id="navT"></span><span id="navR" style="min-width:88px;display:flex;justify-content:flex-end"></span></div></nav>
+<main id="mainW"><div class="wrap" id="main"></div></main>
+<div id="tb"><div class="wrap" id="tbi"></div></div>
+<div id="ov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="grab"></div><div class="sh"><h4 id="shT"></h4><button class="x" id="shX" aria-label="Sluiten">&#x2715;</button></div><div id="shB"></div></div></div>
+<div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const MG={Borst:'#ff3b30',Rug:'#007aff',Schouders:'#ff9500',Biceps:'#00a8a8',Triceps:'#af52de',Quadriceps:'#ff2d55',Hamstrings:'#a2845e',Billen:'#5856d6',Core:'#34c759'};
+const E=(id,n,m,s,r,kg,c)=>({id,n,m,s,r,kg,c});
+const LIB=[
+E('incline-bb','Barbell incline bench press machine','Borst',3,8,null,['Bank op 30 tot 45 graden, schouderbladen naar achter en omlaag.','Laat de stang gecontroleerd zakken naar je bovenborst.','Duw omhoog, ellebogen op ongeveer 45 graden van je lichaam.']),
+E('fly-machine','Dumbbell chest fly machine','Borst',3,12,null,['Stel de stoel zo in dat de handvatten op borsthoogte zitten.','Lichte buiging in je ellebogen, breng je armen in een boog naar elkaar.','Rustig terug tot je een stretch in je borst voelt.']),
+E('lat-pd-plate','Lat pull down plate loaded','Rug',3,10,null,['Borst omhoog, leun een klein beetje achterover.','Trek met je ellebogen naar beneden richting je zij.','Laat gecontroleerd terugkomen tot je armen gestrekt zijn.']),
+E('seated-curl','Seated bicep curl','Biceps',3,12,null,['Bovenarmen stil tegen het kussen of je lichaam.','Krul omhoog zonder te zwaaien en knijp bovenin.','Laat langzaam zakken tot je armen bijna gestrekt zijn.']),
+E('lying-ext','Lying dumbbell extension','Triceps',3,12,null,['Lig op de bank met de dumbbells boven je schouders.','Buig alleen in je ellebogen en laat de gewichten naast je hoofd zakken.','Strek terug zonder je bovenarmen te bewegen.']),
+E('hlr','Hanging leg raise','Core',3,10,0,['Hang stil aan de stang, schouders actief.','Til je gestrekte benen op tot heuphoogte of hoger, zonder te zwaaien.','Laat langzaam zakken.']),
+E('pallof','Pallof press','Core',3,12,null,['Sta zijwaarts naast de kabel, handvat tegen je borst.','Duw je armen recht naar voren en weersta de draaiing.','Houd twee tellen vast. Doe daarna de andere kant.']),
+E('machine-ab','Machine abdominal','Core',3,12,null,['Stel de stoel zo in dat het draaipunt bij je middel zit.','Rol je romp naar voren met je buikspieren, niet trekken met je armen.','Rustig terug zonder het gewicht te laten vallen.']),
+E('bw-lunge','Bodyweight lunges','Quadriceps',3,10,0,['Grote stap naar voren, romp rechtop.','Zak tot beide knieen ongeveer 90 graden zijn, achterste knie net boven de vloer.','Duw terug via je voorste hiel. Reps per been.']),
+E('seated-leg-curl','Seated leg curl','Hamstrings',3,12,null,['Knieen in lijn met het draaipunt, kussen net boven je enkels.','Buig je knieen zo ver mogelijk en knijp kort.','Laat langzaam terugkomen.']),
+E('db-incline-hammer','Dumbbell incline hammer press','Borst',3,10,null,['Bank op 30 graden, handpalmen naar elkaar toe.','Laat de dumbbells zakken naast je borst, ellebogen dicht bij je lichaam.','Duw recht omhoog boven je schouders.']),
+E('lat-pd','Lat pull down','Rug',3,10,null,['Pak de stang iets breder dan schouderbreedte.','Trek naar je bovenborst, borst omhoog, ellebogen naar beneden.','Laat gecontroleerd omhoog tot je armen gestrekt zijn.']),
+E('row-plate','Seated row plate loaded','Rug',3,10,null,['Borst tegen het kussen, rug recht.','Trek de handvatten naar je buik en knijp je schouderbladen samen.','Laat rustig terug tot je een stretch tussen je schouderbladen voelt.']),
+E('lateral','Dumbbell lateral raise','Schouders',3,12,null,['Sta rechtop met een lichte buiging in je ellebogen.','Til de dumbbells zijwaarts tot schouderhoogte, je ellebogen leiden.','Laat langzaam zakken en zwaai niet.']),
+E('preacher','Preacher curl','Biceps',3,10,null,['Bovenarmen plat op het kussen, oksels tegen de rand.','Krul omhoog tot je onderarmen bijna rechtop staan.','Laat helemaal en langzaam zakken.']),
+E('rope-pd','Rope push downs','Triceps',3,12,null,['Ellebogen vast naast je lichaam.','Duw het touw naar beneden en trek de uiteinden onderin uit elkaar.','Laat terugkomen tot je onderarmen horizontaal zijn.']),
+E('hkr','Hanging knee raises','Core',3,12,0,['Hang stil aan de stang, schouders actief.','Trek je knieen naar je borst en kantel je bekken iets naar voren.','Langzaam zakken, niet zwaaien.']),
+E('crunch','Crunch','Core',3,15,0,['Lig op je rug, knieen gebogen, handen bij je slapen.','Rol je schouders van de vloer door je buik aan te spannen.','Onderrug blijft op de vloer, rustig terug.']),
+E('leg-press-plate','Leg press plate loaded','Quadriceps',3,10,null,['Voeten op schouderbreedte midden op het platform.','Zak tot je knieen ongeveer 90 graden zijn, onderrug blijft tegen het kussen.','Duw terug zonder je knieen op slot te zetten.']),
+E('sldl','Barbell stiff leg deadlift','Hamstrings',3,10,null,['Benen bijna gestrekt, rug recht.','Duw je heupen naar achter en laat de stang langs je benen zakken.','Stop voordat je rug krom wordt en kom omhoog vanuit je billen.']),
+E('db-bench','Dumbbell bench press','Borst',3,10,null,['Schouderbladen samen, voeten stevig op de grond.','Laat de dumbbells zakken naast je borst.','Duw omhoog en breng ze boven je borst naar elkaar toe.']),
+E('cable-oh-row','Cable overhand row','Rug',3,12,null,['Pak de stang met je handpalmen naar beneden.','Trek naar je onderborst, ellebogen iets naar buiten.','Knijp je schouderbladen samen en laat gecontroleerd terug.']),
+E('bb-curl','Barbell bicep curl','Biceps',3,10,null,['Sta rechtop, handen op schouderbreedte.','Krul omhoog met je ellebogen stil naast je lichaam.','Laat langzaam zakken en zwaai niet met je rug.']),
+E('cable-oh-ext','Cable overhead tricep extension','Triceps',3,12,null,['Draai van de kabel weg, touw achter je hoofd.','Strek je armen naar voren en omhoog, ellebogen blijven op hun plek.','Laat langzaam terug voor een volle stretch.']),
+E('ab-crunch','Ab crunch','Core',3,15,null,['Span je buik aan en rol je romp op, niet trekken met nek of armen.','Knijp bovenin kort.','Rustig terug.']),
+E('plate-atw','Weight plate around the world','Schouders',3,10,null,['Houd een schijf met beide handen voor je.','Draai een cirkel om je hoofd, dicht langs je hoofd.','Romp stil en buik aan. Reps per richting.']),
+E('plate-chop','Weight plate woodchoppers','Core',3,10,null,['Schijf in beide handen, begin hoog naast een schouder.','Hak diagonaal naar de andere knie en draai vanuit je romp.','Gecontroleerd terug. Reps per kant.']),
+E('plate-swing','Weight plate swings','Billen',3,15,null,['Schijf tussen je benen, scharnier vanuit je heupen met een rechte rug.','Stuw je heupen krachtig naar voren, de schijf zwaait tot borsthoogte.','Je armen sturen alleen, de kracht komt uit je heupen.']),
+E('plate-1leg','Weight plate one leg swings','Billen',3,10,null,['Sta op een been met de knie licht gebogen.','Scharnier vanuit je heup met de schijf richting de grond.','Kom omhoog vanuit je bil en houd je balans. Reps per been.']),
+E('cable-fly','Cable fly','Borst',3,12,null,['Kabels op schouderhoogte, stap naar voren.','Breng je handen in een boog voor je borst samen.','Rustig terug tot een stretch in je borst.']),
+E('machine-press','Machine chest press','Borst',3,10,null,['Handvatten op middenborsthoogte.','Duw naar voren zonder je ellebogen op slot te zetten.','Gecontroleerd terug.']),
+E('pushup','Push-ups','Borst',3,12,0,['Handen iets breder dan je schouders, lichaam in een rechte lijn.','Zak tot je borst bijna de vloer raakt.','Duw krachtig terug.']),
+E('db-row','One arm dumbbell row','Rug',3,10,null,['Knie en hand op de bank, rug recht.','Trek de dumbbell naar je heup.','Laat gecontroleerd zakken. Reps per arm.']),
+E('cable-row','Seated cable row','Rug',3,10,null,['Rechtop zitten, knieen licht gebogen.','Trek het handvat naar je buik, schouderbladen samen.','Laat terug zonder voorover te klappen.']),
+E('assist-pullup','Assisted pull-up','Rug',3,8,null,['Knieen op het kussen, handen breder dan je schouders.','Trek je borst naar de stang.','Laat langzaam zakken tot je armen gestrekt zijn.']),
+E('db-shoulder','Dumbbell shoulder press','Schouders',3,10,null,['Zit rechtop, dumbbells op schouderhoogte.','Duw recht omhoog boven je hoofd.','Gecontroleerd terug naar schouderhoogte.']),
+E('cable-lateral','Cable lateral raise','Schouders',3,12,null,['Kabel laag, handvat aan de andere kant van je lichaam.','Til je arm zijwaarts tot schouderhoogte.','Langzaam terug. Reps per arm.']),
+E('db-curl','Dumbbell bicep curl','Biceps',3,12,null,['Ellebogen stil naast je lichaam.','Krul omhoog en draai je pols iets naar buiten.','Langzaam zakken.']),
+E('hammer','Hammer curl','Biceps',3,12,null,['Handpalmen naar elkaar toe.','Krul omhoog met je ellebogen stil.','Langzaam zakken.']),
+E('cable-curl','Cable curl','Biceps',3,12,null,['Kabel laag, ellebogen naast je lichaam.','Krul omhoog en knijp bovenin.','Langzaam terug.']),
+E('db-oh-ext','Dumbbell overhead extension','Triceps',3,12,null,['Een dumbbell met twee handen boven je hoofd.','Laat zakken achter je hoofd, ellebogen naar voren.','Strek terug omhoog.']),
+E('bench-dip','Bench dips','Triceps',3,12,0,['Handen op de rand van een bank, benen voor je.','Zak tot je ellebogen 90 graden zijn.','Duw terug omhoog.']),
+E('bar-pd','Straight bar push down','Triceps',3,12,null,['Ellebogen vast naast je lichaam.','Duw de stang naar beneden tot je armen gestrekt zijn.','Laat terug tot je onderarmen horizontaal zijn.']),
+E('goblet','Goblet squat','Quadriceps',3,10,null,['Dumbbell tegen je borst, voeten op schouderbreedte.','Zak tussen je knieen, rug recht.','Duw omhoog via je hielen.']),
+E('leg-ext','Leg extension','Quadriceps',3,12,null,['Knieen in lijn met het draaipunt.','Strek je benen en knijp bovenin.','Langzaam terug.']),
+E('hack','Hack squat','Quadriceps',3,10,null,['Rug en schouders tegen het kussen.','Zak tot je knieen ongeveer 90 graden zijn.','Duw terug zonder je knieen op slot te zetten.']),
+E('db-rdl','Dumbbell Romanian deadlift','Hamstrings',3,10,null,['Dumbbells voor je benen, knieen licht gebogen.','Duw je heupen naar achter met een rechte rug.','Kom omhoog vanuit je billen.']),
+E('lying-curl','Lying leg curl','Hamstrings',3,12,null,['Lig op je buik, kussen net boven je enkels.','Buig je knieen en knijp kort.','Langzaam terug.']),
+E('hip-thrust','Hip thrust','Billen',3,10,null,['Bovenrug tegen een bank, gewicht op je heupen.','Duw je heupen omhoog tot je lichaam recht is.','Knijp bovenin en zak gecontroleerd.']),
+E('cable-crunch','Cable crunch','Core',3,15,null,['Kniel voor de kabel, touw naast je hoofd.','Rol je romp naar beneden met je buikspieren.','Langzaam terug.']),
+E('dead-bug','Dead bug','Core',3,10,0,['Lig op je rug, armen omhoog, knieen 90 graden.','Strek een arm en het andere been uit, onderrug op de vloer.','Wissel af. Reps per kant.'])
+];
+const DEF={d1:['incline-bb','fly-machine','lat-pd-plate','seated-curl','lying-ext','hlr','pallof','machine-ab','bw-lunge','seated-leg-curl'],
+ d2:['db-incline-hammer','lat-pd','row-plate','lateral','preacher','rope-pd','pallof','hkr','crunch'],
+ d3:['leg-press-plate','sldl','db-bench','cable-oh-row','bb-curl','cable-oh-ext','pallof','ab-crunch','hlr']};
+const LOOSE=['plate-atw','plate-chop','plate-swing','plate-1leg'];
+const DAYN={d1:'Dag 1',d2:'Dag 2',d3:'Dag 3'};
+const RESTS=[30,60,90,120];
+
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isNaN(x)?null:x};
+const fkg=k=>k==null?'nog leeg':(+k===0?'eigen gewicht':String(k).replace('.',',')+' kg');
+const fk=k=>k==null?'?':(+k===0?'LG':String(k).replace('.',','));
+const fdate=(ts,y)=>new Date(ts).toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long',...(y?{year:'numeric'}:{})});
+
+const defProg=()=>({days:Object.fromEntries(Object.entries(DEF).map(([d,a])=>[d,{items:a.map(id=>{const e=LIB.find(x=>x.id===id);return{ex:id,s:e.s,r:e.r,kg:e.kg}})}])),custom:[]});
+let prog=ls.get('gym.prog',null)||defProg();
+let last=ls.get('gym.last',{});
+let hist=ls.get('gym.hist',[]);
+let active=ls.get('gym.active',null);
+if(!active){const od=ls.get('gym.drafts',{});const k=Object.keys(od).find(d=>od[d]?.items?.some(i=>i.log));if(k)active={day:k,items:od[k].items,ts:Date.now()};}
+let view=ls.get('gym.view','home');if(view==='session'&&!active)view='home';
+let rest=ls.get('gym.rest',90),tEnd=0,tInt=null,ac=null;
+let db=null;
+
+const ex=id=>LIB.find(e=>e.id===id)||prog.custom.find(e=>e.id===id)||{id,n:id,m:'Core',s:3,r:10,kg:null,c:[]};
+const allEx=()=>[...LIB,...prog.custom];
+const advice=it=>{const l=last[it.ex];if(l&&l.sets?.length){const k=l.sets.map(s=>s.kg).filter(k=>k!=null);if(k.length)return{kg:Math.max(...k),src:'vorige keer'}}return{kg:it.kg,src:''}};
+const doneN=a=>a.items.filter(i=>i.log&&i.log.length).length;
+
+const $=i=>document.getElementById(i);
+const toastEl=$('toast');let tt;
+const toast=m=>{toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2600)};
+
+// sync met Supabase: elke wijziging gaat eerst in een wachtrij op dit apparaat en wordt verstuurd zodra er verbinding is
+const cfg=window.GYM_CONFIG||{};
+const sbOn=!!(cfg.url&&cfg.key&&!/JOUW/.test(cfg.url+cfg.key)&&window.supabase);
+const sb=sbOn?window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true}}):null;
+let user=null,syncing=false,syncState='';
+let pending=ls.get('gym.pending',{});
+const setSync=s=>{syncState=s;const n=$('syncNote');if(n)n.textContent=noteText()};
+const noteText=()=>!sbOn?'Sync is nog niet ingesteld: alles staat alleen op dit apparaat.':!user?'':
+  Object.keys(pending).length?(navigator.onLine?'Bezig met synchroniseren...':'Offline. Wordt gesynchroniseerd zodra je weer verbinding hebt.'):
+  'Gesynchroniseerd met '+user.email+'.';
+async function flush(){
+  if(!sb||!user||syncing)return;const keys=Object.keys(pending);if(!keys.length)return setSync('ok');
+  syncing=true;
+  try{
+    for(const k of keys){const v=pending[k];
+      const r=v&&v.__del?await sb.from('gym_kv').delete().eq('user_id',user.id).eq('k',k)
+        :await sb.from('gym_kv').upsert({user_id:user.id,k,v,updated_at:new Date().toISOString()},{onConflict:'user_id,k'});
+      if(r.error)throw r.error;
+      if(pending[k]===v){delete pending[k];ls.set('gym.pending',pending)}}
+  }catch(e){console.warn('sync',e)}
+  syncing=false;setSync('');
+}
+const queue=(p,o)=>{pending[p]=o;ls.set('gym.pending',pending);setSync('');flush()};
+const put=(p,o)=>queue(p,o);
+const del=p=>queue(p,{__del:true});
+let at;
+const saveActive=()=>{ls.set('gym.active',active);clearTimeout(at);at=setTimeout(()=>put('state/active',active||{none:true}),600)};
+addEventListener('online',flush);
+setInterval(flush,30000);
+const saveProg=()=>{ls.set('gym.prog',prog);put('state/program',prog)};
+let editing=false;
+const go=v=>{view=v;editing=false;ls.set('gym.view',v);render();scrollTo({top:0})};
+
+const back='<button class="nb" data-a="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Home</button>';
+const menuBtn='<button class="nb r" data-a="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>';
+
+const infoIco='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l6-3.5z" fill="currentColor" stroke="none"/></svg>';
+const VIDS={'incline-bb':'https://www.youtube.com/shorts/2jwqJh21H0Y'};
+const okVid=u=>/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u||'');
+const myVid=e=>{const pv=prog.vids||{};return e.id in pv?pv[e.id]:VIDS[e.id]};
+const vidUrl=e=>okVid(myVid(e))?myVid(e):'https://www.youtube.com/results?search_query='+encodeURIComponent(e.n+' exercise form');
+const dots='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+function card(it,i){
+  const e=ex(it.ex),c=MG[e.m]||'#8e8e93',done=it.log&&it.log.length,a=advice(it);
+  const body=done
+    ?`<ol class="log">${it.log.map((s,j)=>`<li><span>Set ${j+1}</span>${s.kg==null?(s.r??'?')+' reps':(s.r??'?')+' x '+esc(fkg(s.kg))}</li>`).join('')}</ol>`
+    :`<p class="meta">${it.s} x ${it.r} · Advies <b>${esc(fkg(a.kg))}</b>${a.src?' ('+a.src+')':''}</p>`;
+  return `<article class="card">
+  <div class="hd2"><button class="ttl" data-a="vid" data-i="${i}" aria-label="Video ${esc(e.n)}">${esc(e.n)}${infoIco}</button><button class="more" data-a="more" data-i="${i}" aria-label="Meer opties">${dots}</button></div>
+  <button class="cb" data-a="input" data-i="${i}">${body}
+   <span class="f2"><span class="mg" style="--c:${c}">${esc(e.m)}</span>${done?'<span class="ok">&#10003; Klaar</span>':''}<span class="pill${done?'':' on'}">${done?'Wijzig':'Invullen'}</span></span></button>
+ </article>`;
+}
+function erow(it,i,n){const e=ex(it.ex);
+  return `<div class="erow"><button class="minus" data-a="del" data-i="${i}" aria-label="Verwijder ${esc(e.n)}">&#8722;</button><span class="lbl" style="--c:${MG[e.m]||'#8e8e93'}">${esc(e.n)}<small>${esc(e.m)}</small></span>
+   <button class="ud" data-a="up" data-i="${i}" ${i?'':'disabled'} aria-label="Omhoog">&#9650;</button><button class="ud" data-a="down" data-i="${i}" ${i<n-1?'':'disabled'} aria-label="Omlaag">&#9660;</button></div>`}
+
+function render(){
+  if(sbOn&&!user)return renderLogin();
+  const m=$('main');$('navR').innerHTML=menuBtn;$('mainW').className=view==='session'?'s':'';
+  $('tb').classList.toggle('on',view==='session');
+  if(view==='hist'){
+    $('navL').innerHTML=back;$('navT').textContent='Geschiedenis';
+    m.innerHTML=`<h1>Geschiedenis</h1><p class="sub">${hist.length} ${hist.length===1?'sessie':'sessies'}</p>`+(hist.length?hist.map((h,k)=>`<article class="card"><div class="top"><span class="cap">${esc(DAYN[h.day]||h.day)}</span><div class="mv"><button class="btn red" style="width:auto;border-radius:10px;min-height:36px;padding:0 12px" data-a="hdel" data-i="${k}">Verwijder</button></div></div>
+      <h3>${esc(fdate(h.ts,true))}</h3>
+      ${h.items.map(x=>`<div class="hrow"><span>${esc(x.n)}</span><span>${x.sets.map(s=>`${s.r??'?'}x${esc(fk(s.kg))}`).join(', ')}</span></div>`).join('')}</article>`).join('')
+      :'<p class="empty">Nog geen opgeslagen sessies.</p>');
+    return;
+  }
+  if(view==='session'&&active){
+    const n=active.items.length,d=doneN(active);
+    $('navL').innerHTML=back;$('navT').textContent=DAYN[active.day];
+    $('navR').innerHTML=`<button class="nb r" data-a="edit" style="font-weight:${editing?600:400}">${editing?'Klaar':'Wijzig'}</button>`+menuBtn;
+    if(editing){m.innerHTML=`<h1>${DAYN[active.day]}</h1><p class="sub">Verplaats of verwijder oefeningen.</p><div class="group">${active.items.map((it,i)=>erow(it,i,n)).join('')}</div>
+      <div class="foot"><button class="big tint" data-a="add">Oefening toevoegen</button><button class="big" data-a="edit">Klaar</button></div>`;drawTimer();return}
+    m.innerHTML=`<h1>${DAYN[active.day]}</h1><p class="sub">${d} van ${n} oefeningen klaar</p><div class="bar"><i style="width:${n?d/n*100:0}%"></i></div>
+     ${active.items.map((it,i)=>card(it,i)).join('')}
+     <div class="foot">
+      <button class="big tint" data-a="add">Oefening toevoegen</button>
+      <button class="big" data-a="save">Sessie opslaan</button>
+      <div class="row2" style="margin-top:0"><button class="btn" data-a="std">Zet als standaard</button><button class="btn red" data-a="cancel">Sessie stoppen</button></div>
+     </div>`;
+    drawTimer();
+    return;
+  }
+  $('navL').innerHTML='';$('navT').textContent='';
+  const lh=hist[0];
+  m.innerHTML=`<h1>Training</h1><p class="sub">${esc(fdate(Date.now()))}</p>
+   ${active?`<div class="hero"><span class="cap">Lopende sessie</span><h2>${DAYN[active.day]}</h2><p>${doneN(active)} van ${active.items.length} oefeningen klaar</p><div class="bar"><i style="width:${active.items.length?doneN(active)/active.items.length*100:0}%"></i></div><button class="big" data-a="resume">Ga verder</button></div>`:''}
+   <button class="big ${active?'tint':''}" data-a="new">Nieuwe sessie</button>
+   ${lh?`<p class="hd">Laatste training</p><div class="group"><button class="rowb" data-a="hist"><span class="lbl">${esc(DAYN[lh.day]||lh.day)}<small>${esc(fdate(lh.ts))} · ${lh.items.length} oefeningen</small></span><span class="chev">&#8250;</span></button></div>`:''}
+   <p class="note" id="syncNote">${esc(noteText())}</p>`;
+}
+function renderLogin(){
+  $('navL').innerHTML='';$('navT').textContent='';$('navR').innerHTML='';$('tb').classList.remove('on');$('mainW').className='';
+  $('main').innerHTML=`<h1>Training</h1><p class="sub">Log in om je trainingen op al je apparaten te zien.</p>
+   <form id="lf" class="group" style="padding:16px;display:grid;gap:12px">
+    <div class="fld"><label for="le">E-mail</label><input class="txt" id="le" type="email" autocomplete="username" required></div>
+    <div class="fld"><label for="lp">Wachtwoord</label><input class="txt" id="lp" type="password" autocomplete="current-password" required></div>
+    <button class="big" id="lb">Inloggen</button><p class="err" id="lerr" role="alert"></p></form>`;
+  $('lf').onsubmit=async ev=>{ev.preventDefault();$('lb').disabled=true;$('lerr').textContent='';
+    const {error}=await sb.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});
+    $('lb').disabled=false;if(error)$('lerr').textContent=error.message==='Invalid login credentials'?'E-mail of wachtwoord klopt niet.':'Inloggen lukte niet: '+error.message;};
+}
+
+// timer
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function drawTimer(){
+  const b=$('tbi');
+  if(tEnd){const left=Math.max(0,Math.ceil((tEnd-Date.now())/1000));
+    b.innerHTML=`<div class="tl"><span class="cap">Rust</span></div><div class="run"><span class="clock" id="clk">${fmt(left)}</span><div class="bar"><i id="tbar" style="width:${left/rest*100}%"></i></div><button class="btn" data-t="add">+15</button><button class="btn red" data-t="stop">Stop</button></div>`;
+  }else{
+    b.innerHTML=`<div class="tl"><div class="seg" role="group" aria-label="Rusttijd" style="flex:1;margin:0">${RESTS.map(s=>`<button data-r="${s}" aria-pressed="${s===rest}">${s} s</button>`).join('')}</div><button class="pill on" data-t="start" style="min-height:40px;font-size:15px">Rust</button></div>`;
+  }
+}
+function beep(){try{if(!ac)return;[0,.25,.5].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.2);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.21)})}catch{}}
+function tick(){
+  const left=Math.max(0,Math.ceil((tEnd-Date.now())/1000));
+  const c=$('clk'),br=$('tbar');
+  if(c)c.textContent=fmt(left);if(br)br.style.width=Math.min(100,left/rest*100)+'%';
+  if(left<=0){stopT();beep();try{navigator.vibrate?.([200,100,200])}catch{}toast('Rust voorbij, volgende set!')}
+}
+function startT(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch{}tEnd=Date.now()+rest*1000;clearInterval(tInt);tInt=setInterval(tick,250);drawTimer()}
+function stopT(){tEnd=0;clearInterval(tInt);tInt=null;drawTimer()}
+$('tbi').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
+  if(t.dataset.r){rest=+t.dataset.r;ls.set('gym.rest',rest);drawTimer()}
+  else if(t.dataset.t==='start')startT();
+  else if(t.dataset.t==='stop')stopT();
+  else if(t.dataset.t==='add'){tEnd+=15000;tick()}});
+document.addEventListener('visibilitychange',()=>{if(tEnd&&!document.hidden)tick()});
+
+// sheet
+const ov=$('ov');
+function sheet(title,html,bind){$('shT').textContent=title;$('shB').innerHTML=html;ov.classList.add('on');document.body.style.overflow='hidden';bind&&bind($('shB'));$('shX').focus()}
+function close(){ov.classList.remove('on');document.body.style.overflow='';$('shB').innerHTML=''}
+$('shX').onclick=close;
+ov.addEventListener('click',e=>{if(e.target===ov)close()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))close()});
+function ask(title,text,yes,fn){sheet(title,`<p style="margin:0">${esc(text)}</p><div class="row2"><button class="big tint" id="cNo">Annuleer</button><button class="big" id="cYes" style="background:var(--red)">${esc(yes)}</button></div>`,()=>{$('cNo').onclick=close;$('cYes').onclick=()=>{close();fn()}})}
+
+function menu(){
+  sheet('Menu',`<div class="menu">
+   <button class="rowb" data-m="home"><span class="lbl">Home</span><span class="chev">&#8250;</span></button>
+   <button class="rowb" data-m="hist"><span class="lbl">Geschiedenis<small>${hist.length} opgeslagen ${hist.length===1?'sessie':'sessies'}</small></span><span class="chev">&#8250;</span></button>
+   <button class="rowb" data-m="new"><span class="lbl">Nieuwe sessie</span><span class="chev">&#8250;</span></button></div>
+   ${user?`<p class="hd">${esc(user.email)}</p><div class="menu"><button class="rowb" data-m="out"><span class="lbl" style="color:var(--red)">Uitloggen</span></button></div>`:''}`,b=>{
+    b.addEventListener('click',ev=>{const t=ev.target.closest('[data-m]');if(!t)return;close();const m=t.dataset.m;
+      if(m==='new')newSession();else if(m==='out')ask('Uitloggen?','Je gegevens blijven in je account bewaard.','Uitloggen',async()=>{await flush();await sb.auth.signOut()});else go(m)})});
+}
+
+function newSession(){
+  const start=d=>{active={day:d,ts:Date.now(),items:prog.days[d].items.map(it=>({u:uid(),...it,log:null}))};saveActive();stopT();go('session')};
+  sheet('Nieuwe sessie',`<p class="meta" style="margin:0 0 12px">Kies een sjabloon.</p><div class="menu">${Object.keys(DAYN).map(d=>{const its=prog.days[d].items,gs=[...new Set(its.map(i=>ex(i.ex).m))];
+    return `<button class="rowb" data-d="${d}"><span class="lbl">${DAYN[d]}<small>${its.length} oefeningen · ${esc(gs.join(', '))}</small></span><span class="chev">&#8250;</span></button>`}).join('')}</div>`,b=>{
+    b.addEventListener('click',ev=>{const t=ev.target.closest('[data-d]');if(!t)return;const d=t.dataset.d;close();
+      if(active&&doneN(active))ask('Lopende sessie vervangen?','Je hebt al input in je lopende sessie van '+DAYN[active.day]+'. Die gaat verloren als je een nieuwe sessie start.','Nieuwe starten',()=>start(d));
+      else start(d)})});
+}
+
+function info(it){
+  const e=ex(it.ex),v=myVid(e);
+  sheet('Video: '+e.n,`<p class="meta" style="margin:0">Tik op de titel van de oefening en deze video opent direct. ${okVid(v)?'':'Zonder vaste video opent YouTube met zoekresultaten.'} Kopieer in YouTube de link (Delen, Kopieer link) en plak hem hier.</p>
+    <div class="vid"><input class="txt" id="vurl" inputmode="url" placeholder="https://youtu.be/..." aria-label="YouTube-link" value="${esc(v||'')}"><button class="btn pri" id="vsave" style="flex:none">Bewaar</button></div>
+    ${okVid(v)?'<button class="btn red" id="vdel" style="margin-top:8px;width:100%">Video weghalen</button>':''}`,()=>{
+    $('vsave').onclick=()=>{const u=$('vurl').value.trim();if(!okVid(u)){toast('Plak een link van youtube.com of youtu.be');return}
+      prog.vids={...(prog.vids||{}),[e.id]:u};saveProg();close();render();toast('Video bewaard')};
+    const d=$('vdel');if(d)d.onclick=()=>{prog.vids={...(prog.vids||{}),[e.id]:''};saveProg();close();render()};
+  });
+}
+const ytId=u=>(String(u||'').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/)||[])[1];
+function video(it){
+  const e=ex(it.ex),v=myVid(e),id=okVid(v)&&ytId(v);
+  if(!id)return info(it);
+  const tall=/\/shorts\//.test(v);
+  sheet(e.n,`<div class="vbox" style="${tall?'aspect-ratio:9/16;width:min(100%,calc(68vh*9/16))':'aspect-ratio:16/9;width:100%'}">
+    <iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="${esc(e.n)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+   <div class="row2"><a class="btn" style="display:grid;place-items:center;text-decoration:none" href="${esc(v)}" target="_blank" rel="noopener">Open in YouTube</a><button class="btn" id="vchg">Andere video</button></div>`,()=>{$('vchg').onclick=()=>info(it)});
+}
+function more(i){
+  const it=active.items[i],e=ex(it.ex);
+  sheet(e.n,`<div class="menu">
+   <button class="rowb" data-o="input"><span class="lbl">${it.log?'Input wijzigen':'Input invullen'}</span><span class="chev">&#8250;</span></button>
+   <button class="rowb" data-o="info"><span class="lbl">Video instellen</span><span class="chev">&#8250;</span></button>
+   <button class="rowb" data-o="repl"><span class="lbl">Vervang oefening<small>Als het apparaat bezet is</small></span><span class="chev">&#8250;</span></button>
+   <button class="rowb" data-o="edit"><span class="lbl">Volgorde wijzigen</span><span class="chev">&#8250;</span></button>
+   <button class="rowb" data-o="del"><span class="lbl" style="color:var(--red)">Uit deze sessie halen</span></button></div>`,b=>{
+    b.addEventListener('click',ev=>{const t=ev.target.closest('[data-o]');if(!t)return;const o=t.dataset.o;close();
+      if(o==='input')input(i);if(o==='info')info(it);if(o==='repl')repl(i);
+      if(o==='edit'){editing=true;render();scrollTo({top:0})}
+      if(o==='del'){active.items.splice(i,1);saveActive();render();toast(e.n+' verwijderd')}})});
+}
+
+function input(i){
+  const it=active.items[i],e=ex(it.ex),a=advice(it);
+  let rows=it.log?clone(it.log):(last[it.ex]?.sets?.length?clone(last[it.ex].sets):Array.from({length:it.s},()=>({r:it.r,kg:a.kg})));
+  const draw=b=>{b.querySelector('#sets').innerHTML=rows.map((s,j)=>`<div class="set"><b>Set ${j+1}</b>
+    <label>Reps<div class="step"><button data-s="r" data-d="-1" data-j="${j}" aria-label="Minder reps">&#8722;</button><input id="r-${j}" data-f="r" data-j="${j}" inputmode="numeric" value="${s.r??''}"><button data-s="r" data-d="1" data-j="${j}" aria-label="Meer reps">+</button></div></label>
+    <label>Kg<div class="step"><button data-s="kg" data-d="-2.5" data-j="${j}" aria-label="Minder gewicht">&#8722;</button><input id="k-${j}" data-f="kg" data-j="${j}" inputmode="decimal" value="${s.kg==null?'':String(s.kg).replace('.',',')}"><button data-s="kg" data-d="2.5" data-j="${j}" aria-label="Meer gewicht">+</button></div></label>
+    <button class="del" data-rm="${j}" aria-label="Set ${j+1} verwijderen">&#x2715;</button></div>`).join('')};
+  sheet(e.n,`<p class="meta" style="margin:0">Standaard ${it.s} x ${it.r} · Advies ${esc(fkg(a.kg))}. Gewicht 0 is eigen gewicht.</p>
+   <div id="sets"></div>
+   <button class="big tint" id="addSet" style="margin-top:12px;min-height:44px">Set toevoegen</button>
+   <details><summary>Standaard aanpassen</summary><div class="std">
+    <div><label for="std-s">Sets</label><input class="txt" id="std-s" inputmode="numeric" value="${it.s}"></div>
+    <div><label for="std-r">Reps</label><input class="txt" id="std-r" inputmode="numeric" value="${it.r}"></div>
+    <div><label for="std-kg">Advies kg</label><input class="txt" id="std-kg" inputmode="decimal" value="${it.kg==null?'':String(it.kg).replace('.',',')}"></div></div>
+    <p class="meta" style="font-size:13px;margin-top:6px">Geldt ook voor ${DAYN[active.day]} in je programma.</p></details>
+   <div class="row2"><button class="big tint" id="clr">${it.log?'Input wissen':'Annuleer'}</button><button class="big" id="ok">Bewaar</button></div>`,b=>{
+    draw(b);
+    b.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){rows[+t.dataset.j][t.dataset.f]=t.dataset.f==='r'?(parseInt(t.value)||null):num(t.value)}});
+    b.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
+      if(t.dataset.s){const j=+t.dataset.j,f=t.dataset.s,dl=+t.dataset.d;let v=(rows[j][f]??0)+dl;if(v<0)v=0;rows[j][f]=f==='r'?Math.round(v):Math.round(v*100)/100;draw(b)}
+      else if(t.dataset.rm){rows.splice(+t.dataset.rm,1);draw(b)}});
+    $('addSet').onclick=()=>{rows.push(clone(rows[rows.length-1]||{r:it.r,kg:a.kg}));draw(b)};
+    $('clr').onclick=()=>{if(it.log){it.log=null;saveActive();render()}close()};
+    $('ok').onclick=()=>{
+      const s=parseInt($('std-s').value),r=parseInt($('std-r').value),k=$('std-kg').value.trim()===''?null:num($('std-kg').value);
+      if(s>0&&r>0&&(s!==it.s||r!==it.r||k!==it.kg)){it.s=s;it.r=r;it.kg=k;const p=prog.days[active.day].items.find(x=>x.ex===it.ex);if(p){p.s=s;p.r=r;p.kg=k;saveProg()}}
+      it.log=rows.filter(x=>x.r!=null||x.kg!=null);if(!it.log.length)it.log=null;
+      saveActive();close();render();
+    };
+  });
+}
+
+function picker(cur,title,extra,onPick){
+  const m=cur?ex(cur).m:null;
+  const item=e=>`<button class="pick" data-pick="${esc(e.id)}"><strong>${esc(e.n)}</strong><span class="mg" style="--c:${MG[e.m]||'#8e8e93'}">${esc(e.m)}</span></button>`;
+  const grp=(t,xs)=>xs.length?`<p class="grp">${esc(t)}</p><div class="group">${xs.map(item).join('')}</div>`:'';
+  const list=f=>{const all=allEx().filter(e=>e.id!==cur&&(!f||e.n.toLowerCase().includes(f)));
+    return (m?grp('Zelfde spiergroep ('+m+')',all.filter(e=>e.m===m)):'')
+     +(!m?grp('Losse oefeningen',all.filter(e=>LOOSE.includes(e.id))):'')
+     +Object.keys(MG).filter(g=>g!==m).map(g=>grp(g,all.filter(e=>e.m===g&&(m||!LOOSE.includes(e.id))))).join('')
+     ||'<p class="meta">Niets gevonden. Voeg hieronder een eigen oefening toe.</p>'};
+  sheet(title,`<input class="txt" id="srch" placeholder="Zoek" aria-label="Zoek een oefening">${extra}
+   <div id="lst">${list('')}</div>
+   <details><summary>Eigen oefening toevoegen</summary><div class="fld" style="display:grid;gap:8px;margin-top:8px">
+    <div><label for="cn">Naam</label><input class="txt" id="cn"></div>
+    <div><label for="cm">Hoofdspiergroep</label><select class="txt" id="cm">${Object.keys(MG).map(g=>`<option${g===m?' selected':''}>${g}</option>`).join('')}</select></div>
+    <button class="big" id="cAdd">Toevoegen en kiezen</button></div></details>`,()=>{
+    $('srch').oninput=()=>{$('lst').innerHTML=list($('srch').value.trim().toLowerCase())};
+    $('lst').addEventListener('click',ev=>{const t=ev.target.closest('[data-pick]');if(t){onPick(t.dataset.pick);close()}});
+    $('cAdd').onclick=()=>{const n=$('cn').value.trim();if(!n){$('cn').focus();return}
+      const e={id:'c-'+Date.now().toString(36),n,m:$('cm').value,s:3,r:10,kg:null,c:[]};prog.custom.push(e);saveProg();onPick(e.id);close()};
+  });
+}
+
+function repl(i){
+  const it=active.items[i];
+  picker(it.ex,'Vervang '+ex(it.ex).n,
+   `<label class="chk"><input type="checkbox" id="keep"> Ook vast vervangen in ${DAYN[active.day]}</label>
+    <button class="big tint" id="rm" style="color:var(--red);min-height:44px;margin-top:4px">Uit deze sessie halen</button>`,
+   id=>{const keep=$('keep')?.checked,old=it.ex,e=ex(id);
+     Object.assign(it,{ex:id,s:e.s,r:e.r,kg:e.kg,log:null});
+     if(keep){const p=prog.days[active.day].items.find(x=>x.ex===old);if(p){Object.assign(p,{ex:id,s:e.s,r:e.r,kg:e.kg});saveProg()}}
+     saveActive();render();toast(e.n+' staat erin');});
+  $('rm').onclick=()=>{active.items.splice(i,1);saveActive();close();render()};
+}
+
+function saveSession(){
+  const done=active.items.filter(i=>i.log&&i.log.length);
+  if(!done.length){toast('Vul eerst bij minstens een oefening je input in');return}
+  const ts=Date.now(),rec={id:'s'+ts,ts,day:active.day,items:done.map(i=>({ex:i.ex,n:ex(i.ex).n,m:ex(i.ex).m,sets:i.log}))};
+  hist.unshift(rec);ls.set('gym.hist',hist);put('sessions/'+rec.id,rec);
+  done.forEach(i=>{last[i.ex]={ex:i.ex,sets:i.log,ts};put('last/'+i.ex,last[i.ex])});ls.set('gym.last',last);
+  active=null;saveActive();ls.set('gym.drafts',null);stopT();go('home');
+  toast('Sessie opgeslagen. Volgende keer zie je deze gewichten als advies.');
+}
+
+document.body.addEventListener('click',ev=>{
+  const t=ev.target.closest('[data-a]');if(!t||t.closest('#ov'))return;const i=+t.dataset.i,a=t.dataset.a;
+  if(a==='home')return go('home');
+  if(a==='menu')return menu();
+  if(a==='hist')return go('hist');
+  if(a==='new')return newSession();
+  if(a==='resume')return go('session');
+  if(a==='hdel')return ask('Sessie verwijderen?','Deze sessie verdwijnt uit je geschiedenis.','Verwijder',()=>{const h=hist.splice(i,1)[0];ls.set('gym.hist',hist);del('sessions/'+h.id);render()});
+  if(!active)return;
+  if(a==='up'||a==='down'){const j=a==='up'?i-1:i+1;[active.items[i],active.items[j]]=[active.items[j],active.items[i]];saveActive();render();return}
+  if(a==='edit'){editing=!editing;render();return}
+  if(a==='more')return more(i);
+  if(a==='del'){const e=ex(active.items[i].ex);active.items.splice(i,1);saveActive();render();toast(e.n+' verwijderd');return}
+  if(a==='info')info(active.items[i]);
+  if(a==='vid')video(active.items[i]);
+  if(a==='input')input(i);
+  if(a==='repl')repl(i);
+  if(a==='add')picker(null,'Oefening toevoegen','',id=>{const e=ex(id);active.items.push({u:uid(),ex:id,s:e.s,r:e.r,kg:e.kg,log:null});saveActive();render();toast(e.n+' toegevoegd')});
+  if(a==='save')saveSession();
+  if(a==='std')ask('Standaard voor '+DAYN[active.day]+'?','De oefeningen en volgorde van deze sessie worden je vaste sjabloon voor '+DAYN[active.day]+'.','Opslaan',()=>{prog.days[active.day].items=active.items.map(x=>({ex:x.ex,s:x.s,r:x.r,kg:x.kg}));saveProg();toast('Sjabloon bijgewerkt')});
+  if(a==='cancel')ask('Sessie stoppen?','Je ingevulde input in deze sessie gaat verloren. Je sjablonen blijven hetzelfde.','Stoppen',()=>{active=null;saveActive();stopT();go('home')});
+});
+
+// alles uit je account ophalen (wijzigingen die nog in de wachtrij staan gaan voor)
+async function pull(){
+  if(!sb||!user)return;
+  await flush();
+  const rows=[];
+  for(let from=0;;from+=1000){
+    const {data,error}=await sb.from('gym_kv').select('k,v').eq('user_id',user.id).range(from,from+999);
+    if(error){console.warn('pull',error);setSync('');return}
+    rows.push(...data);if(data.length<1000)break;
+  }
+  const P=k=>k in pending;
+  const map=Object.fromEntries(rows.map(r=>[r.k,r.v]));
+  if(map['state/program']?.days&&!P('state/program')){prog={custom:[],...map['state/program']};ls.set('gym.prog',prog)}
+  else if(!map['state/program']&&ls.get('gym.prog',null))put('state/program',prog);
+  if(!P('state/active')&&'state/active' in map){const a=map['state/active'];active=a&&a.items?a:null;ls.set('gym.active',active);if(!active&&view==='session')view='home'}
+  const L={},H=[];
+  for(const r of rows){if(r.k.startsWith('last/')&&r.v?.ex)L[r.v.ex]=r.v;if(r.k.startsWith('sessions/')&&r.v?.id)H.push(r.v)}
+  for(const k in pending){const v=pending[k];if(v&&!v.__del){if(k.startsWith('last/'))L[v.ex]=v;if(k.startsWith('sessions/')&&!H.some(h=>h.id===v.id))H.push(v)}}
+  last=L;hist=H.sort((a,b)=>b.ts-a.ts);
+  ls.set('gym.last',last);ls.set('gym.hist',hist);
+  if(!ov.classList.contains('on'))render();else setSync('');
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)pull()});
+
+if(sb){
+  sb.auth.onAuthStateChange((ev,session)=>{
+    const was=user?.id;user=session?.user||null;
+    if(user&&user.id!==was){render();pull()}
+    if(!user&&was){ls.set('gym.pending',{});pending={};render()}
+  });
+  sb.auth.getSession().then(({data})=>{user=data.session?.user||null;render();if(user)pull()});
+}else render();
+
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));
+}
+</script>
+</body>
+</html>
