@@ -143,7 +143,7 @@ h3{font-size:20px;line-height:1.2;font-weight:600;margin:6px 0 4px}
 .x{width:32px;height:32px;border-radius:50%;background:var(--fill);color:var(--mute);font-size:15px;font-weight:700;flex:none}
 .set{display:grid;grid-template-columns:50px minmax(0,1fr) minmax(0,1fr) 32px;gap:8px;align-items:end;padding:10px 0;border-bottom:.5px solid var(--sep)}
 .set>b{align-self:center;font-size:15px;font-weight:600}
-.set label{font-size:13px;color:var(--mute)}
+.set .lab{font-size:13px;color:var(--mute)}
 .step{display:flex;margin-top:2px;background:var(--card);border-radius:10px;overflow:hidden}
 .step button{width:38px;min-height:44px;color:var(--blue);font-size:22px}
 .step input{width:100%;min-height:44px;border:0;background:transparent;text-align:center;font-size:17px;font-weight:600}
@@ -255,7 +255,7 @@ const INTDEF={
  c1:{type:'int',rest:15,items:[{ex:'crunch',sec:45},{ex:'lying-leg-raise',sec:45},{ex:'plank',sec:45},{ex:'bicycle',sec:45},{ex:'dead-bug',sec:45}]},
  c2:{type:'int',rest:20,items:[{ex:'plate-atw',sec:40},{ex:'plate-chop',sec:40},{ex:'plate-swing',sec:40},{ex:'plate-1leg',sec:40},{ex:'plate-twist',sec:40}]}};
 const isInt=d=>prog.days[d]?.type==='int';
-const intSecs=t=>t.items.reduce((a,it)=>a+it.sec,0)+t.rest*Math.max(0,t.items.length-1);
+const intSecs=t=>{const R=t.rounds||1;return R*t.items.reduce((a,it)=>a+it.sec,0)+t.rest*Math.max(0,R*t.items.length-1)};
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function ensure(p){let ch=false;for(const d in INTDEF)if(p?.days&&!p.days[d]){p.days[d]=JSON.parse(JSON.stringify(INTDEF[d]));ch=true}return ch}
 const RESTS=[30,60,90,120];
@@ -449,10 +449,10 @@ document.addEventListener('visibilitychange',()=>{if(tEnd&&!document.hidden)tick
 
 // sheet
 const ov=$('ov');
-function sheet(title,html,bind){$('shT').textContent=title;$('shB').innerHTML=html;ov.classList.add('on');document.body.style.overflow='hidden';bind&&bind($('shB'));$('shX').focus()}
+function sheet(title,html,bind){$('shT').textContent=title;const o=$('shB'),nb=o.cloneNode(false);o.replaceWith(nb);nb.innerHTML=html;ov.classList.add('on');document.body.style.overflow='hidden';bind&&bind($('shB'));$('shX').focus()}
 function close(){ov.classList.remove('on');document.body.style.overflow='';$('shB').innerHTML=''}
 $('shX').onclick=close;
-ov.addEventListener('click',e=>{if(e.target===ov)close()});
+let downOnOv=false;ov.addEventListener('pointerdown',e=>{downOnOv=e.target===ov});ov.addEventListener('click',e=>{if(e.target===ov&&downOnOv)close();downOnOv=false});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))close()});
 function ask(title,text,yes,fn){sheet(title,`<p style="margin:0">${esc(text)}</p><div class="row2"><button class="big tint" id="cNo">Annuleer</button><button class="big" id="cYes" style="background:var(--red)">${esc(yes)}</button></div>`,()=>{$('cNo').onclick=close;$('cYes').onclick=()=>{close();fn()}})}
 
@@ -474,11 +474,11 @@ function hopen(k){
   });
 }
 function newSession(){
-  const start=d=>{const t=prog.days[d];active={day:d,ts:Date.now(),...(t.type==='int'?{type:'int',rest:t.rest}:{}),items:t.items.map(it=>({u:uid(),...it,log:null}))};saveActive();stopT();go('session')};
+  const start=d=>{const t=prog.days[d];active={day:d,ts:Date.now(),...(t.type==='int'?{type:'int',rest:t.rest,rounds:t.rounds||1}:{}),items:t.items.map(it=>({u:uid(),...it,log:null}))};saveActive();stopT();go('session')};
   const lh=hist.find(h=>/^d\d/.test(h.day));
   sheet('Nieuwe sessie',`<p class="meta" style="margin:0 0 12px">Kies een sjabloon.</p><div class="menu">${Object.keys(DAYN).map((d,k)=>{const its=prog.days[d].items,gs=[...new Set(its.map(i=>ex(i.ex).m))];
     const isLast=lh&&lh.day===d;
-    return `${k===3?'</div><p class="hd">Intervaltraining</p><div class="menu">':''}<button class="rowb" data-d="${d}"><span class="lbl">${DAYN[d]}${isLast?`<span class="tag">Laatst gedaan · ${esc(new Date(lh.ts).toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'}))}</span>`:''}<small>${isInt(d)?`Interval · ${mmss(intSecs(prog.days[d]))} min · ${its.length} oefeningen`:`${its.length} oefeningen · ${esc(gs.join(', '))}`}</small></span><span class="chev">&#8250;</span></button>`}).join('')}</div>`,b=>{
+    return `${k===3?'</div><p class="hd">Intervaltraining</p><div class="menu">':''}<button class="rowb" data-d="${d}"><span class="lbl">${DAYN[d]}${isLast?`<span class="tag">Laatst gedaan · ${esc(new Date(lh.ts).toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'}))}</span>`:''}<small>${isInt(d)?`Interval · ${mmss(intSecs(prog.days[d]))} min · ${its.length} oefeningen${(prog.days[d].rounds||1)>1?' · '+prog.days[d].rounds+' rondes':''}`:`${its.length} oefeningen · ${esc(gs.join(', '))}`}</small></span><span class="chev">&#8250;</span></button>`}).join('')}</div>`,b=>{
     b.addEventListener('click',ev=>{const t=ev.target.closest('[data-d]');if(!t)return;const d=t.dataset.d;close();
       if(active&&(doneN(active)||active.type==='int'))ask('Lopende sessie vervangen?','Je hebt al input in je lopende sessie van '+DAYN[active.day]+'. Die gaat verloren als je een nieuwe sessie start.','Nieuwe starten',()=>start(d));
       else start(d)})});
@@ -521,8 +521,8 @@ function input(i){
   const it=active.items[i],e=ex(it.ex),a=advice(it);
   let rows=it.log?clone(it.log):(last[it.ex]?.sets?.length?clone(last[it.ex].sets):Array.from({length:it.s},()=>({r:it.r,kg:a.kg})));
   const draw=b=>{b.querySelector('#sets').innerHTML=rows.map((s,j)=>`<div class="set"><b>Set ${j+1}</b>
-    <label>Reps<div class="step"><button data-s="r" data-d="-1" data-j="${j}" aria-label="Minder reps">&#8722;</button><input id="r-${j}" data-f="r" data-j="${j}" inputmode="numeric" value="${s.r??''}"><button data-s="r" data-d="1" data-j="${j}" aria-label="Meer reps">+</button></div></label>
-    <label>Kg<div class="step"><button data-s="kg" data-d="-2.5" data-j="${j}" aria-label="Minder gewicht">&#8722;</button><input id="k-${j}" data-f="kg" data-j="${j}" inputmode="decimal" value="${s.kg==null?'':String(s.kg).replace('.',',')}"><button data-s="kg" data-d="2.5" data-j="${j}" aria-label="Meer gewicht">+</button></div></label>
+    <div class="lab">Reps<div class="step"><button data-s="r" data-d="-1" data-j="${j}" aria-label="Minder reps">&#8722;</button><input id="r-${j}" data-f="r" data-j="${j}" inputmode="numeric" value="${s.r??''}"><button data-s="r" data-d="1" data-j="${j}" aria-label="Meer reps">+</button></div></div>
+    <div class="lab">Kg<div class="step"><button data-s="kg" data-d="-2.5" data-j="${j}" aria-label="Minder gewicht">&#8722;</button><input id="k-${j}" data-f="kg" data-j="${j}" inputmode="decimal" value="${s.kg==null?'':String(s.kg).replace('.',',')}"><button data-s="kg" data-d="2.5" data-j="${j}" aria-label="Meer gewicht">+</button></div></div>
     <button class="del" data-rm="${j}" aria-label="Set ${j+1} verwijderen">&#x2715;</button></div>`).join('')};
   sheet(e.n,`<p class="meta" style="margin:0">Standaard ${it.s} x ${it.r} · Advies ${esc(fkg(a.kg))}. Gewicht 0 is eigen gewicht.</p>
    <div id="sets"></div>
@@ -588,11 +588,14 @@ function renderInt(m){
   $('navL').innerHTML=back;$('navT').textContent=DAYN[active.day];$('navR').innerHTML='';
   $('tb').classList.remove('on');$('mainW').className='';
   const n=active.items.length;
-  m.innerHTML=`<h1>${esc(DAYN[active.day])}</h1><p class="sub">Interval · ${mmss(intSecs(active))} min · ${n} oefeningen</p>
+  m.innerHTML=`<h1>${esc(DAYN[active.day])}</h1><p class="sub">Interval · ${mmss(intSecs(active))} min · ${n} oefeningen · ${active.rounds||1} ${(active.rounds||1)===1?'ronde':'rondes'}</p>
    <button class="big" data-a="istart">Start</button>
    <p class="hd">Oefeningen, seconden werk</p>
    <div class="group">${active.items.map((it,i)=>{const e=ex(it.ex);return `<div class="irow"><span class="lbl"><button class="ttl" style="font-size:16px;font-weight:500;min-height:0;padding:2px 0" data-a="vid" data-i="${i}">${esc(e.n)}</button><small class="mg" style="--c:${MG[e.m]||'#8e8e93'};display:flex">${esc(e.m)}</small></span>
-     <div class="sst"><button data-a="isec" data-i="${i}" data-d="-5" aria-label="5 seconden minder">&#8722;</button><span>${it.sec} s</span><button data-a="isec" data-i="${i}" data-d="5" aria-label="5 seconden meer">+</button></div></div>`}).join('')}</div>
+     <div class="sst"><button data-a="isec" data-i="${i}" data-d="-5" aria-label="5 seconden minder">&#8722;</button><span>${it.sec} s</span><button data-a="isec" data-i="${i}" data-d="5" aria-label="5 seconden meer">+</button></div><button class="xs" style="margin:0" data-a="idel" data-i="${i}" aria-label="${esc(e.n)} verwijderen">&#x2715;</button></div>`}).join('')}</div>
+   <button class="big tint" data-a="iadd" style="margin-top:10px;min-height:44px">Oefening toevoegen</button>
+   <p class="hd">Rondes</p>
+   <div class="seg" role="group" aria-label="Rondes">${[1,2,3,4].map(v=>`<button data-a="irnd" data-v="${v}" aria-pressed="${v===(active.rounds||1)}">${v}</button>`).join('')}</div>
    <p class="hd">Rust tussen oefeningen</p>
    <div class="seg" role="group" aria-label="Rust">${[10,15,20,30].map(v=>`<button data-a="irest" data-v="${v}" aria-pressed="${v===active.rest}">${v} s</button>`).join('')}</div>
    <div class="row2"><button class="btn" data-a="istd">Zet als standaard</button><button class="btn red" data-a="cancel">Sessie stoppen</button></div>`;
@@ -601,7 +604,7 @@ let pl=null,plInt=null,wl=null;
 const ensureAC=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch{}};
 const tone=(f,d)=>{try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.3,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d+.02)}catch{}};
 const vib=()=>{try{navigator.vibrate?.(250)}catch{}};
-function phasesOf(a){const ph=[{t:'prep',i:0,dur:5}];a.items.forEach((it,i)=>{ph.push({t:'work',i,dur:it.sec});if(i<a.items.length-1)ph.push({t:'rest',i:i+1,dur:a.rest})});return ph}
+function phasesOf(a){const R=a.rounds||1,n=a.items.length,ph=[{t:'prep',i:0,r:0,dur:5}];for(let r=0;r<R;r++)a.items.forEach((it,i)=>{ph.push({t:'work',i,r,dur:it.sec});const last=r===R-1&&i===n-1;if(!last)ph.push({t:'rest',i:(i+1)%n,r:i===n-1?r+1:r,dur:a.rest})});return ph}
 const plElapsed=()=>((pl.paused||Date.now())-pl.start-pl.pt)/1000;
 function startInt(){
   ensureAC();stopT();
@@ -612,12 +615,12 @@ function startInt(){
   clearInterval(plInt);plInt=setInterval(plTick,200);plTick();
 }
 function drawPl(p){
-  const it=active.items[p.i],nx=active.items[p.i+1];
+  const R=active.rounds||1,n=active.items.length,it=active.items[p.i],nx=p.i<n-1?active.items[p.i+1]:(p.r<R-1?active.items[0]:null);
   const col={prep:'var(--blue)',work:'var(--green)',rest:'#ff9500'}[p.t];
   $('pl').style.setProperty('--pc',col);
-  $('plH').textContent={prep:'Klaar maken',work:'Werk',rest:'Rust'}[p.t];
+  $('plH').textContent={prep:'Klaar maken',work:'Werk',rest:'Rust'}[p.t]+(R>1?` · ronde ${p.r+1} van ${R}`:'');
   $('plN').textContent=(p.t==='work'?'':'Hierna: ')+ex(it.ex).n;
-  $('plX').textContent=p.t==='work'?(nx?'Daarna: '+ex(nx.ex).n:'Laatste oefening'):'';
+  $('plX').textContent=p.t==='work'?(nx?(p.i===n-1?'Daarna ronde '+(p.r+2)+': ':'Daarna: ')+ex(nx.ex).n:'Laatste oefening'):'';
 }
 function plTick(){
   if(!pl)return;
@@ -643,7 +646,7 @@ $('pl').addEventListener('click',ev=>{const t=ev.target.closest('[data-p]');if(!
   if(a==='skip'){const e=plElapsed();let acc=0;for(const p of pl.ph){acc+=p.dur;if(acc>e)break}pl.start-=(acc-e)*1000+1;plTick()}
 });
 function saveInt(){
-  const ts=Date.now(),rec={id:'s'+ts,ts,day:active.day,type:'int',items:active.items.map(i=>({ex:i.ex,n:ex(i.ex).n,m:ex(i.ex).m,sets:[{sec:i.sec}]}))};
+  const ts=Date.now(),rec={id:'s'+ts,ts,day:active.day,type:'int',items:active.items.map(i=>({ex:i.ex,n:ex(i.ex).n,m:ex(i.ex).m,sets:Array.from({length:active.rounds||1},()=>({sec:i.sec}))}))};
   hist.unshift(rec);ls.set('gym.hist',hist);put('sessions/'+rec.id,rec);
   active=null;saveActive();go('home');toast('Sessie opgeslagen.');
 }
@@ -670,7 +673,10 @@ document.body.addEventListener('click',ev=>{
     if(a==='istart')return startInt();
     if(a==='isec'){const it=active.items[i];it.sec=Math.max(10,Math.min(300,it.sec+ +t.dataset.d));saveActive();return render()}
     if(a==='irest'){active.rest=+t.dataset.v;saveActive();return render()}
-    if(a==='istd')return ask('Standaard voor '+DAYN[active.day]+'?','De seconden, rust en volgorde worden je vaste sjabloon.','Opslaan',()=>{prog.days[active.day]={type:'int',rest:active.rest,items:active.items.map(x=>({ex:x.ex,sec:x.sec}))};saveProg();toast('Sjabloon bijgewerkt')});
+    if(a==='irnd'){active.rounds=+t.dataset.v;saveActive();return render()}
+    if(a==='idel'){if(active.items.length<2)return toast('Er moet minstens een oefening in staan');active.items.splice(i,1);saveActive();return render()}
+    if(a==='iadd')return picker(null,'Oefening toevoegen','',id=>{active.items.push({u:uid(),ex:id,sec:active.items[active.items.length-1]?.sec||40});saveActive();render();toast(ex(id).n+' toegevoegd')});
+    if(a==='istd')return ask('Standaard voor '+DAYN[active.day]+'?','De seconden, rust en volgorde worden je vaste sjabloon.','Opslaan',()=>{prog.days[active.day]={type:'int',rest:active.rest,rounds:active.rounds||1,items:active.items.map(x=>({ex:x.ex,sec:x.sec}))};saveProg();toast('Sjabloon bijgewerkt')});
   }
   if(a==='hdel')return ask('Sessie verwijderen?','Deze sessie verdwijnt uit je geschiedenis.','Verwijder',()=>{const h=hist.splice(i,1)[0];ls.set('gym.hist',hist);del('sessions/'+h.id);render()});
   if(!active)return;
