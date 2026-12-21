@@ -106,6 +106,9 @@ h3{font-size:20px;line-height:1.2;font-weight:600;margin:6px 0 4px}
 .hd2{display:flex;align-items:flex-start;gap:4px;margin:2px 0 0}
 .ttl{flex:1;text-align:left;font-size:20px;font-weight:600;line-height:1.2;padding:4px 0;min-height:36px}
 .ttl svg{width:17px;height:17px;color:var(--blue);vertical-align:-2px;margin-left:6px}
+.tbtn{text-align:left;font:inherit;padding:0}
+.vbtn{width:40px;height:40px;flex:none;display:grid;place-items:center;margin:-8px -4px -8px 0}
+.vbtn svg{margin:0;width:20px;height:20px}
 .more{width:36px;height:36px;border-radius:50%;color:var(--mute);flex:none;margin:-2px -8px 0 0;display:grid;place-items:center}
 .more svg{width:20px;height:20px}
 .cb{display:block;width:100%;text-align:left;padding:0}
@@ -515,17 +518,18 @@ const dots='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" 
 // welke oefening staat open: de gekozen (active.cur) of anders de eerste die nog niet klaar is
 const openIdx=()=>{if(!active)return -1;const c=active.items.findIndex(x=>x.u&&x.u===active.cur);return c>=0?c:active.items.findIndex(x=>!full(x))};
 const scrollToCard=i=>requestAnimationFrame(()=>document.querySelectorAll('#main .card')[i]?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}));
+const ttlH=(e,i,col)=>`<div class="ttl" style="display:flex;align-items:center;gap:2px">${col?`<button class="tbtn" data-a="focus" data-i="${i}">${esc(e.n)}</button>`:`<span>${esc(e.n)}</span>`}${okVid(myVid(e))?`<button class="vbtn" data-a="vid" data-i="${i}" aria-label="Video ${esc(e.n)}">${infoIco}</button>`:''}</div>`;
 function card(it,i){
   if(!it.u)it.u=uid();
   const e=ex(it.ex),rows=ensureRows(it),done=full(it),a=advice(it),note=(prog.notes||{})[it.ex];
   if(i!==openIdx())return `<article class="card cc${done?' dn':''}">
-  <div class="hd2"><button class="ttl" data-a="vid" data-i="${i}" aria-label="${okVid(myVid(e))?'Video ':'Video instellen '}${esc(e.n)}">${esc(e.n)}${okVid(myVid(e))?infoIco:''}</button><button class="more" data-a="more" data-i="${i}" aria-label="Meer opties">${dots}</button></div>
+  <div class="hd2">${ttlH(e,i,true)}<button class="more" data-a="more" data-i="${i}" aria-label="Meer opties">${dots}</button></div>
   <button class="sum" data-a="focus" data-i="${i}" aria-label="Open ${esc(e.n)}"><span>${esc(e.m)} · ${done?'<span class="ok">&#10003; Klaar</span>':`${it.s} x ${it.r} · ${esc(fkg(a.kg))}`}${!done&&rows.some(x=>x.d)?` · ${rows.filter(x=>x.d).length} van ${rows.length} sets`:''}</span><span class="chev">&#8250;</span></button>
  </article>`;
   const body=`<p class="meta">${done?'<span class="ok">&#10003; Klaar</span>':`${it.s} x ${it.r} · Advies <b>${esc(fkg(a.kg))}</b>${a.src?' ('+a.src+')':''}`}</p>
    <div class="sets">${rows.map((s,j)=>`<div class="srow${s.d?' on':''}"><button class="sval" data-a="input" data-i="${i}"><span>Set ${j+1}</span><b>${esc(fset(s))}</b></button><button class="chk2" data-a="tick" data-i="${i}" data-j="${j}" aria-label="Set ${j+1} ${s.d?'niet meer afvinken':'afvinken'}" aria-pressed="${s.d}">&#10003;</button></div>`).join('')}</div>`;
   return `<article class="card">
-  <div class="hd2"><button class="ttl" data-a="vid" data-i="${i}" aria-label="${okVid(myVid(e))?'Video ':'Video instellen '}${esc(e.n)}">${esc(e.n)}${okVid(myVid(e))?infoIco:''}</button><button class="more" data-a="more" data-i="${i}" aria-label="Meer opties">${dots}</button></div>
+  <div class="hd2">${ttlH(e,i,false)}<button class="more" data-a="more" data-i="${i}" aria-label="Meer opties">${dots}</button></div>
   <div class="mg" style="margin:-4px 0 4px">${esc(e.m)}</div>${note?`<p class="note2">${esc(note)}</p>`:''}
   ${body}
  </article>`;
@@ -770,7 +774,7 @@ function renderInt(m){
   m.innerHTML=`<h1 class="sn">${esc(sname(active))}</h1><p class="sub">Interval · ${mmss(intSecs(active))} min · ${n} oefeningen · ${active.rounds||1} ${(active.rounds||1)===1?'ronde':'rondes'}</p>
    <button class="big" data-a="istart">Start</button>
    <p class="hd">Oefeningen, seconden werk. Volgorde wijzigen of verwijderen via Wijzig.</p>
-   <div class="group">${active.items.map((it,i)=>{const e=ex(it.ex);return `<div class="irow"><span class="lbl"><button class="ttl" style="font-size:16px;font-weight:500;min-height:0;padding:2px 0" data-a="vid" data-i="${i}">${esc(e.n)}</button><small class="mg" style="--c:${MG[e.m]||'#8e8e93'};display:flex">${esc(e.m)}</small></span>
+   <div class="group">${active.items.map((it,i)=>{const e=ex(it.ex);return `<div class="irow"><span class="lbl"><span style="display:flex;align-items:center;font-weight:500">${esc(e.n)}${okVid(myVid(e))?`<button class="vbtn" data-a="vid" data-i="${i}" aria-label="Video ${esc(e.n)}">${infoIco}</button>`:''}</span><small class="mg" style="--c:${MG[e.m]||'#8e8e93'};display:flex">${esc(e.m)}</small></span>
      <div class="sst"><button data-a="isec" data-i="${i}" data-d="-5" aria-label="5 seconden minder">&#8722;</button><span>${it.sec} s</span><button data-a="isec" data-i="${i}" data-d="5" aria-label="5 seconden meer">+</button></div></div>`}).join('')}</div>
    <button class="big tint" data-a="iadd" style="margin-top:10px;min-height:44px">Oefening toevoegen</button>
    <p class="hd">Rondes</p>
