@@ -243,6 +243,74 @@ E('dead-bug','Dead bug','Core',3,10,0,['Lig op je rug, armen omhoog, knieen 90 g
 const DEF={d1:['incline-bb','fly-machine','lat-pd-plate','seated-curl','lying-ext','hlr','pallof','machine-ab','bw-lunge','seated-leg-curl'],
  d2:['db-incline-hammer','lat-pd','row-plate','lateral','preacher','rope-pd','pallof','hkr','crunch'],
  d3:['leg-press-plate','sldl','db-bench','cable-oh-row','bb-curl','cable-oh-ext','pallof','ab-crunch','hlr']};
+// vervangers per oefening: dezelfde beweging met ander materiaal, beste eerst
+const ALT={
+ 'incline-bb':['db-incline-hammer','db-bench','machine-press','cable-fly','pushup'],
+ 'db-incline-hammer':['incline-bb','db-bench','machine-press','pushup'],
+ 'db-bench':['machine-press','db-incline-hammer','incline-bb','pushup'],
+ 'machine-press':['db-bench','incline-bb','pushup'],
+ 'pushup':['machine-press','db-bench','db-incline-hammer'],
+ 'fly-machine':['cable-fly','db-bench','machine-press'],
+ 'cable-fly':['fly-machine','db-bench','machine-press'],
+ 'lat-pd-plate':['lat-pd','assist-pullup','cable-row','db-row'],
+ 'lat-pd':['lat-pd-plate','assist-pullup','cable-row'],
+ 'assist-pullup':['lat-pd','lat-pd-plate'],
+ 'row-plate':['cable-row','db-row','cable-oh-row'],
+ 'cable-row':['row-plate','db-row','cable-oh-row'],
+ 'cable-oh-row':['row-plate','cable-row','db-row'],
+ 'db-row':['cable-row','row-plate','cable-oh-row'],
+ 'lateral':['cable-lateral','machine-shoulder','db-shoulder'],
+ 'cable-lateral':['lateral','machine-shoulder'],
+ 'db-shoulder':['machine-shoulder','lateral'],
+ 'machine-shoulder':['db-shoulder','lateral'],
+ 'face-pull':['rev-pec','cable-row'],
+ 'rev-pec':['face-pull','cable-row'],
+ 'seated-curl':['db-curl','cable-curl','preacher','bb-curl','hammer'],
+ 'preacher':['cable-curl','db-curl','seated-curl','bb-curl'],
+ 'bb-curl':['db-curl','cable-curl','seated-curl','hammer'],
+ 'db-curl':['hammer','cable-curl','bb-curl','seated-curl'],
+ 'hammer':['db-curl','cable-curl','bb-curl'],
+ 'cable-curl':['db-curl','preacher','seated-curl'],
+ 'lying-ext':['db-oh-ext','cable-oh-ext','rope-pd','bar-pd'],
+ 'rope-pd':['bar-pd','cable-oh-ext','lying-ext','bench-dip'],
+ 'bar-pd':['rope-pd','cable-oh-ext','bench-dip'],
+ 'cable-oh-ext':['db-oh-ext','lying-ext','rope-pd'],
+ 'db-oh-ext':['cable-oh-ext','lying-ext','rope-pd'],
+ 'bench-dip':['rope-pd','bar-pd','lying-ext'],
+ 'leg-press-plate':['hack','goblet','bw-lunge','leg-ext'],
+ 'hack':['leg-press-plate','goblet','bw-lunge'],
+ 'goblet':['leg-press-plate','hack','bw-lunge'],
+ 'bw-lunge':['goblet','leg-press-plate','hack'],
+ 'leg-ext':['leg-press-plate','hack','goblet'],
+ 'sldl':['db-rdl','back-ext','lying-curl','hip-thrust'],
+ 'db-rdl':['sldl','back-ext','lying-curl'],
+ 'seated-leg-curl':['lying-curl','db-rdl','sldl'],
+ 'lying-curl':['seated-leg-curl','db-rdl','sldl'],
+ 'hip-thrust':['plate-swing','db-rdl','back-ext'],
+ 'back-ext':['db-rdl','sldl','hip-thrust'],
+ 'calf-raise':[],
+ 'hlr':['hkr','lying-leg-raise','reverse-crunch','ab-wheel'],
+ 'hkr':['hlr','lying-leg-raise','reverse-crunch'],
+ 'lying-leg-raise':['reverse-crunch','hkr','dead-bug'],
+ 'reverse-crunch':['lying-leg-raise','hkr','crunch'],
+ 'pallof':['cable-chop','side-plank','plate-chop','dead-bug'],
+ 'cable-chop':['plate-chop','pallof','plate-twist'],
+ 'plate-chop':['cable-chop','plate-twist','pallof'],
+ 'plate-twist':['plate-chop','cable-chop','bicycle'],
+ 'machine-ab':['cable-crunch','ab-crunch','crunch','ab-wheel'],
+ 'ab-crunch':['machine-ab','cable-crunch','crunch'],
+ 'crunch':['ab-crunch','bicycle','reverse-crunch','machine-ab'],
+ 'cable-crunch':['machine-ab','ab-crunch','crunch'],
+ 'bicycle':['crunch','plate-twist','reverse-crunch'],
+ 'plank':['hollow-hold','ab-wheel','dead-bug','side-plank'],
+ 'side-plank':['plank','pallof','cable-chop'],
+ 'hollow-hold':['plank','dead-bug','ab-wheel'],
+ 'ab-wheel':['plank','hollow-hold','hlr'],
+ 'dead-bug':['hollow-hold','plank','lying-leg-raise'],
+ 'farmer':['pallof','side-plank','plank'],
+ 'plate-atw':['lateral','db-shoulder','plank'],
+ 'plate-swing':['hip-thrust','db-rdl','plate-1leg'],
+ 'plate-1leg':['plate-swing','db-rdl','bw-lunge']};
 const LOOSE=['plate-atw','plate-chop','plate-swing','plate-1leg'];
 LIB.push(
  E('lying-leg-raise','Lying leg raises','Core',3,12,0,[]),
@@ -576,8 +644,10 @@ function picker(cur,title,extra,onPick){
   const m=cur?ex(cur).m:null;
   const item=e=>`<button class="pick" data-pick="${esc(e.id)}"><strong>${esc(e.n)}<span class="mg">${esc(e.m)}</span></strong></button>`;
   const grp=(t,xs)=>xs.length?`<p class="grp">${esc(t)}</p><div class="group">${xs.map(item).join('')}</div>`:'';
+  const sug=cur?(ALT[cur]||[]):[];
   const list=f=>{const all=allEx().filter(e=>e.id!==cur&&(!f||e.n.toLowerCase().includes(f)));
-    return (m?grp('Zelfde spiergroep ('+m+')',all.filter(e=>e.m===m)):'')
+    return grp('Suggesties',sug.map(id=>all.find(e=>e.id===id)).filter(Boolean))
+     +(m?grp('Zelfde spiergroep ('+m+')',all.filter(e=>e.m===m&&!sug.includes(e.id))):'')
      +(!m?grp('Losse oefeningen',all.filter(e=>LOOSE.includes(e.id))):'')
      +Object.keys(MG).filter(g=>g!==m).map(g=>grp(g,all.filter(e=>e.m===g&&(m||!LOOSE.includes(e.id))))).join('')
      ||'<p class="meta">Niets gevonden. Voeg hieronder een eigen oefening toe.</p>'};
