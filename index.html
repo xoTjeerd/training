@@ -50,6 +50,12 @@ main.s{padding-bottom:110px}
 .tag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;background:var(--fill);color:var(--blue);font-size:12px;font-weight:600;vertical-align:2px}
 .lrow{display:flex;align-items:center;background:var(--card)}
 .sets{display:grid;gap:6px;margin-top:10px}
+.card{scroll-margin-top:calc(64px + env(safe-area-inset-top))}
+.card.cc{padding:10px 16px 6px}
+.card.cc .ttl{font-size:17px}
+.card.dn .ttl{color:var(--mute)}
+.sum{display:flex;align-items:center;gap:8px;width:100%;text-align:left;min-height:36px;padding:0;color:var(--mute);font-size:14px}
+.sum>span:first-child{flex:1}
 .srow{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:10px;padding:0 4px 0 0}
 .srow.on{background:color-mix(in srgb,var(--green) 16%,transparent)}
 .sval{flex:1;text-align:left;min-height:44px;padding:0 12px;font-size:15px}
@@ -506,8 +512,16 @@ const okVid=u=>/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u||'');
 const myVid=e=>{const pv=prog.vids||{};return e.id in pv?pv[e.id]:VIDS[e.id]};
 const vidUrl=e=>okVid(myVid(e))?myVid(e):'https://www.youtube.com/results?search_query='+encodeURIComponent(e.n+' exercise form');
 const dots='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+// welke oefening staat open: de gekozen (active.cur) of anders de eerste die nog niet klaar is
+const openIdx=()=>{if(!active)return -1;const c=active.items.findIndex(x=>x.u&&x.u===active.cur);return c>=0?c:active.items.findIndex(x=>!full(x))};
+const scrollToCard=i=>requestAnimationFrame(()=>document.querySelectorAll('#main .card')[i]?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}));
 function card(it,i){
+  if(!it.u)it.u=uid();
   const e=ex(it.ex),rows=ensureRows(it),done=full(it),a=advice(it),note=(prog.notes||{})[it.ex];
+  if(i!==openIdx())return `<article class="card cc${done?' dn':''}">
+  <div class="hd2"><button class="ttl" data-a="vid" data-i="${i}" aria-label="${okVid(myVid(e))?'Video ':'Video instellen '}${esc(e.n)}">${esc(e.n)}${okVid(myVid(e))?infoIco:''}</button><button class="more" data-a="more" data-i="${i}" aria-label="Meer opties">${dots}</button></div>
+  <button class="sum" data-a="focus" data-i="${i}" aria-label="Open ${esc(e.n)}"><span>${esc(e.m)} · ${done?'<span class="ok">&#10003; Klaar</span>':`${it.s} x ${it.r} · ${esc(fkg(a.kg))}`}${!done&&rows.some(x=>x.d)?` · ${rows.filter(x=>x.d).length} van ${rows.length} sets`:''}</span><span class="chev">&#8250;</span></button>
+ </article>`;
   const body=`<p class="meta">${done?'<span class="ok">&#10003; Klaar</span>':`${it.s} x ${it.r} · Advies <b>${esc(fkg(a.kg))}</b>${a.src?' ('+a.src+')':''}`}</p>
    <div class="sets">${rows.map((s,j)=>`<div class="srow${s.d?' on':''}"><button class="sval" data-a="input" data-i="${i}"><span>Set ${j+1}</span><b>${esc(fset(s))}</b></button><button class="chk2" data-a="tick" data-i="${i}" data-j="${j}" aria-label="Set ${j+1} ${s.d?'niet meer afvinken':'afvinken'}" aria-pressed="${s.d}">&#10003;</button></div>`).join('')}</div>`;
   return `<article class="card">
@@ -702,8 +716,9 @@ function input(i){
     $('ok').onclick=()=>{
       const s=parseInt($('std-s').value),r=parseInt($('std-r').value),k=$('std-kg').value.trim()===''?null:num($('std-kg').value);
       if(s>0&&r>0&&(s!==it.s||r!==it.r||k!==it.kg)){it.s=s;it.r=r;it.kg=k;const p=prog.days[active.day].items.find(x=>x.ex===it.ex);if(p){p.s=s;p.r=r;p.kg=k;saveProg()}}
-      it.rows=rows.filter(x=>x.r!=null||x.kg!=null);syncLog(it);if(it.log&&!active.started)active.started=Date.now();
-      saveActive();close();render();
+      const wasOpen=openIdx()===i;it.rows=rows.filter(x=>x.r!=null||x.kg!=null);syncLog(it);if(it.log&&!active.started)active.started=Date.now();
+      let adv=false;if(wasOpen&&full(it)){active.cur=null;const nx=openIdx();adv=nx>=0&&nx!==i}
+      saveActive();close();render();if(adv)scrollToCard(openIdx());
     };
   });
 }
@@ -912,9 +927,11 @@ document.body.addEventListener('click',ev=>{
   if(a==='up'||a==='down'){const j=a==='up'?i-1:i+1;[active.items[i],active.items[j]]=[active.items[j],active.items[i]];saveActive();render();return}
   if(a==='edit'){editing=!editing;render();return}
   if(a==='more')return more(i);
-  if(a==='tick'){const it=active.items[i],r=ensureRows(it)[+t.dataset.j];r.d=!r.d;syncLog(it);
+  if(a==='focus'){active.cur=active.items[i].u;saveActive();render();scrollToCard(i);return}
+  if(a==='tick'){const it=active.items[i],r=ensureRows(it)[+t.dataset.j],wasOpen=openIdx()===i;r.d=!r.d;syncLog(it);
+    let adv=false;if(r.d&&full(it)&&wasOpen){active.cur=null;const nx=openIdx();adv=nx>=0&&nx!==i}
     if(r.d){if(!active.started)active.started=Date.now();const pm=prevMax(it.ex);if(r.kg>0&&pm!=null&&r.kg>pm)toast('Nieuw record: '+String(r.kg).replace('.',',')+' kg!');startT()}
-    saveActive();render();return}
+    saveActive();render();if(adv)scrollToCard(openIdx());return}
   if(a==='del'){if(active.type==='int'&&active.items.length<2)return toast('Er moet minstens een oefening in staan');const e=ex(active.items[i].ex);active.items.splice(i,1);saveActive();render();toast(e.n+' verwijderd');return}
   if(a==='info')info(active.items[i]);
   if(a==='vid')video(active.items[i]);
