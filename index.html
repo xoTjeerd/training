@@ -185,7 +185,7 @@ summary{cursor:pointer;font-weight:500;color:var(--blue)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const MG={Borst:'#ff3b30',Rug:'#007aff',Schouders:'#ff9500',Biceps:'#00a8a8',Triceps:'#af52de',Quadriceps:'#ff2d55',Hamstrings:'#a2845e',Billen:'#5856d6',Core:'#34c759'};
+const MG={Borst:'#ff3b30',Rug:'#007aff',Schouders:'#ff9500',Biceps:'#00a8a8',Triceps:'#af52de',Quadriceps:'#ff2d55',Hamstrings:'#a2845e',Billen:'#5856d6',Core:'#34c759',Kuiten:'#8e8e93',Onderrug:'#8e8e93'};
 const E=(id,n,m,s,r,kg,c)=>({id,n,m,s,r,kg,c});
 const LIB=[
 E('incline-bb','Barbell incline bench press machine','Borst',3,8,null,['Bank op 30 tot 45 graden, schouderbladen naar achter en omlaag.','Laat de stang gecontroleerd zakken naar je bovenborst.','Duw omhoog, ellebogen op ongeveer 45 graden van je lichaam.']),
@@ -248,7 +248,18 @@ LIB.push(
  E('lying-leg-raise','Lying leg raises','Core',3,12,0,[]),
  E('plank','Plank','Core',3,1,0,[]),
  E('bicycle','Bicycle crunch','Core',3,20,0,[]),
- E('plate-twist','Weight plate russian twist','Core',2,20,15,[])
+ E('plate-twist','Weight plate russian twist','Core',2,20,15,[]),
+ E('side-plank','Side plank (seconden per kant)','Core',3,30,0,[]),
+ E('cable-chop','Cable woodchopper','Core',3,12,null,[]),
+ E('ab-wheel','Ab wheel rollout','Core',3,10,0,[]),
+ E('reverse-crunch','Reverse crunch','Core',3,15,0,[]),
+ E('hollow-hold','Hollow body hold (seconden)','Core',3,30,0,[]),
+ E('farmer','Farmer\'s carry (seconden)','Core',3,40,null,[]),
+ E('face-pull','Face pull','Schouders',3,15,null,[]),
+ E('rev-pec','Reverse pec deck','Schouders',3,15,null,[]),
+ E('machine-shoulder','Machine shoulder press','Schouders',3,10,null,[]),
+ E('calf-raise','Calf raise','Kuiten',3,15,null,[]),
+ E('back-ext','Back extension','Onderrug',3,12,0,[])
 );
 const DAYN={d1:'Sessie 1',d2:'Sessie 2',d3:'Sessie 3',c1:'Core 5 min',c2:'Weight plate circuit'};
 // intervalsjablonen: seconden werk per oefening, daartussen rust
@@ -353,7 +364,13 @@ const VIDS={'incline-bb':'https://www.youtube.com/shorts/2jwqJh21H0Y',
  'seated-curl':'https://www.youtube.com/shorts/uH3eBjuvhvI','lying-ext':'https://www.youtube.com/shorts/VF5gna0M_YM',
  'hlr':'https://www.youtube.com/shorts/2TNsm-KulYw','pallof':'https://www.youtube.com/shorts/aqh6L6s3ZhI',
  'machine-ab':'https://www.youtube.com/shorts/_BvTPMHfRQA','bw-lunge':'https://www.youtube.com/shorts/mJilHWIBWO8',
- 'seated-leg-curl':'https://www.youtube.com/shorts/_lgE0gPvbik'};
+ 'seated-leg-curl':'https://www.youtube.com/shorts/_lgE0gPvbik',
+ 'side-plank':'https://www.youtube.com/shorts/Ye7G1wQCMgk','cable-chop':'https://www.youtube.com/shorts/suSEgI6VpBg',
+ 'ab-wheel':'https://www.youtube.com/shorts/0vNaXlc3TRc','reverse-crunch':'https://www.youtube.com/shorts/ZyE4r7wiI6w',
+ 'hollow-hold':'https://www.youtube.com/shorts/KgkU7yAEW90','farmer':'https://www.youtube.com/shorts/1uOs1hP3u4A',
+ 'face-pull':'https://www.youtube.com/shorts/IeOqdw9WI90','rev-pec':'https://www.youtube.com/shorts/7tgx6QHB0-A',
+ 'machine-shoulder':'https://www.youtube.com/shorts/Gkk-6q7Rq-s','calf-raise':'https://www.youtube.com/shorts/wdOkFomQNp8',
+ 'back-ext':'https://www.youtube.com/shorts/9XN23dIEqLE','hip-thrust':'https://www.youtube.com/shorts/sxOrVuCvWq4'};
 const okVid=u=>/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u||'');
 const myVid=e=>{const pv=prog.vids||{};return e.id in pv?pv[e.id]:VIDS[e.id]};
 const vidUrl=e=>okVid(myVid(e))?myVid(e):'https://www.youtube.com/results?search_query='+encodeURIComponent(e.n+' exercise form');
