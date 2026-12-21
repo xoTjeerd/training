@@ -301,7 +301,9 @@ let db=null;
 
 const ex=id=>LIB.find(e=>e.id===id)||prog.custom.find(e=>e.id===id)||{id,n:id,m:'Core',s:3,r:10,kg:null,c:[]};
 const allEx=()=>[...LIB,...prog.custom];
-const advice=it=>{const l=last[it.ex];if(l&&l.sets?.length){const k=l.sets.map(s=>s.kg).filter(k=>k!=null);if(k.length)return{kg:Math.max(...k),src:'vorige keer'}}return{kg:it.kg,src:''}};
+// advies: het (zwaarste) gewicht van vorige keer; haalde je toen bij alle sets je reps, dan +2,5 kg
+const advice=it=>{const l=last[it.ex];if(l&&l.sets?.length){const k=l.sets.map(s=>s.kg).filter(k=>k!=null);if(k.length){const kg=Math.max(...k);
+  const all=kg>0&&l.sets.length>=it.s&&l.sets.every(s=>(s.r||0)>=it.r);return all?{kg:kg+2.5,src:'vorige keer +2,5',up:true}:{kg,src:'vorige keer'}}}return{kg:it.kg,src:''}};
 const doneN=a=>a.items.filter(i=>i.log&&i.log.length).length;
 
 const $=i=>document.getElementById(i);
@@ -362,7 +364,7 @@ function card(it,i){
     ?`<ol class="log">${it.log.map((s,j)=>`<li><span>Set ${j+1}</span>${s.kg==null?(s.r??'?')+' reps':(s.r??'?')+' x '+esc(fkg(s.kg))}</li>`).join('')}</ol>`
     :`<p class="meta">${it.s} x ${it.r} · Advies <b>${esc(fkg(a.kg))}</b>${a.src?' ('+a.src+')':''}</p>`;
   return `<article class="card">
-  <div class="hd2"><button class="ttl" data-a="vid" data-i="${i}" aria-label="Video ${esc(e.n)}">${esc(e.n)}${infoIco}</button><button class="more" data-a="more" data-i="${i}" aria-label="Meer opties">${dots}</button></div>
+  <div class="hd2"><button class="ttl" data-a="vid" data-i="${i}" aria-label="${okVid(myVid(e))?'Video ':'Video instellen '}${esc(e.n)}">${esc(e.n)}${okVid(myVid(e))?infoIco:''}</button><button class="more" data-a="more" data-i="${i}" aria-label="Meer opties">${dots}</button></div>
   <div class="mg" style="margin:-4px 0 6px">${esc(e.m)}</div>
   <button class="cb" data-a="input" data-i="${i}">${body}
    <span class="f2">${done?'<span class="ok">&#10003; Klaar</span>':''}<span class="pill${done?'':' on'}">${done?'Wijzig':'Invullen'}</span></span></button>
@@ -523,7 +525,7 @@ function more(i){
 
 function input(i){
   const it=active.items[i],e=ex(it.ex),a=advice(it);
-  let rows=it.log?clone(it.log):(last[it.ex]?.sets?.length?clone(last[it.ex].sets):Array.from({length:it.s},()=>({r:it.r,kg:a.kg})));
+  let rows=it.log?clone(it.log):(!a.up&&last[it.ex]?.sets?.length?clone(last[it.ex].sets):Array.from({length:it.s},()=>({r:it.r,kg:a.kg})));
   const draw=b=>{b.querySelector('#sets').innerHTML=rows.map((s,j)=>`<div class="set"><b>Set ${j+1}</b>
     <div class="lab">Reps<div class="step"><button data-s="r" data-d="-1" data-j="${j}" aria-label="Minder reps">&#8722;</button><input id="r-${j}" data-f="r" data-j="${j}" inputmode="numeric" value="${s.r??''}"><button data-s="r" data-d="1" data-j="${j}" aria-label="Meer reps">+</button></div></div>
     <div class="lab">Kg<div class="step"><button data-s="kg" data-d="-2.5" data-j="${j}" aria-label="Minder gewicht">&#8722;</button><input id="k-${j}" data-f="kg" data-j="${j}" inputmode="decimal" value="${s.kg==null?'':String(s.kg).replace('.',',')}"><button data-s="kg" data-d="2.5" data-j="${j}" aria-label="Meer gewicht">+</button></div></div>
