@@ -64,8 +64,9 @@ main.s{padding-bottom:110px}
 .cap{font-size:13px;font-weight:600;color:var(--mute)}
 .card{background:var(--card);border-radius:14px;padding:14px 16px 16px;margin-bottom:12px}
 .top{display:flex;align-items:center;gap:8px;min-height:32px}
-.mg{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:400;color:var(--mute)}
-.mg::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c);opacity:.8}
+.mg{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.mg::before{display:none}
+h1.sn{font-size:26px;line-height:1.15}
 .ok{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--green)}
 .mv{margin-left:auto;display:flex;gap:6px}
 .mv button{width:36px;height:36px;border-radius:50%;background:var(--fill);color:var(--ink);font-size:15px}
@@ -157,7 +158,7 @@ summary{cursor:pointer;font-weight:500;color:var(--blue)}
 .pick{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:50px;padding:8px 16px;background:var(--card);position:relative}
 .pick+.pick::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
 .pick strong{flex:1;font-weight:400}
-.pick .mg{font-size:12px}
+.pick .mg{font-size:13px}
 .grp{font-size:13px;color:var(--mute);margin:18px 16px 6px}
 .cues{background:var(--card);border-radius:12px;padding:12px 16px 12px 36px;margin:12px 0 16px}
 .cues li{margin-bottom:6px}
@@ -255,6 +256,8 @@ const INTDEF={
  c1:{type:'int',rest:15,items:[{ex:'crunch',sec:45},{ex:'lying-leg-raise',sec:45},{ex:'plank',sec:45},{ex:'bicycle',sec:45},{ex:'dead-bug',sec:45}]},
  c2:{type:'int',rest:20,items:[{ex:'plate-atw',sec:40},{ex:'plate-chop',sec:40},{ex:'plate-swing',sec:40},{ex:'plate-1leg',sec:40},{ex:'plate-twist',sec:40}]}};
 const isInt=d=>prog.days[d]?.type==='int';
+const kind=d=>/^d\d/.test(d)?'Krachttraining':(DAYN[d]||d);
+const sname=o=>{if(o.name)return o.name;const t=new Date(o.ts||Date.now()).toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});return t.charAt(0).toUpperCase()+t.slice(1)+' - '+kind(o.day)};
 const intSecs=t=>{const R=t.rounds||1;return R*t.items.reduce((a,it)=>a+it.sec,0)+t.rest*Math.max(0,R*t.items.length-1)};
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function ensure(p){let ch=false;for(const d in INTDEF)if(p?.days&&!p.days[d]){p.days[d]=JSON.parse(JSON.stringify(INTDEF[d]));ch=true}return ch}
@@ -360,8 +363,9 @@ function card(it,i){
     :`<p class="meta">${it.s} x ${it.r} · Advies <b>${esc(fkg(a.kg))}</b>${a.src?' ('+a.src+')':''}</p>`;
   return `<article class="card">
   <div class="hd2"><button class="ttl" data-a="vid" data-i="${i}" aria-label="Video ${esc(e.n)}">${esc(e.n)}${infoIco}</button><button class="more" data-a="more" data-i="${i}" aria-label="Meer opties">${dots}</button></div>
+  <div class="mg" style="margin:-4px 0 6px">${esc(e.m)}</div>
   <button class="cb" data-a="input" data-i="${i}">${body}
-   <span class="f2"><span class="mg" style="--c:${c}">${esc(e.m)}</span>${done?'<span class="ok">&#10003; Klaar</span>':''}<span class="pill${done?'':' on'}">${done?'Wijzig':'Invullen'}</span></span></button>
+   <span class="f2">${done?'<span class="ok">&#10003; Klaar</span>':''}<span class="pill${done?'':' on'}">${done?'Wijzig':'Invullen'}</span></span></button>
  </article>`;
 }
 function erow(it,i,n){const e=ex(it.ex);
@@ -383,11 +387,11 @@ function render(){
   if(view==='session'&&active&&active.type==='int')return renderInt(m);
   if(view==='session'&&active){
     const n=active.items.length,d=doneN(active);
-    $('navL').innerHTML=back;$('navT').textContent=DAYN[active.day];
+    $('navL').innerHTML=back;$('navT').textContent=kind(active.day);
     $('navR').innerHTML=`<button class="nb r" data-a="edit" style="font-weight:${editing?600:400}">${editing?'Klaar':'Wijzig'}</button>`;
-    if(editing){m.innerHTML=`<h1>${DAYN[active.day]}</h1><p class="sub">Verplaats of verwijder oefeningen.</p><div class="group">${active.items.map((it,i)=>erow(it,i,n)).join('')}</div>
+    if(editing){m.innerHTML=`<h1 class="sn">${esc(sname(active))}</h1><p class="sub">Verplaats of verwijder oefeningen.</p><div class="group">${active.items.map((it,i)=>erow(it,i,n)).join('')}</div>
       <div class="foot"><button class="big tint" data-a="add">Oefening toevoegen</button><button class="big" data-a="edit">Klaar</button></div>`;drawTimer();return}
-    m.innerHTML=`<h1>${DAYN[active.day]}</h1><p class="sub">${d} van ${n} oefeningen klaar</p><div class="bar"><i style="width:${n?d/n*100:0}%"></i></div>
+    m.innerHTML=`<h1 class="sn">${esc(sname(active))}</h1><p class="sub">${DAYN[active.day]} · ${d} van ${n} oefeningen klaar</p><div class="bar"><i style="width:${n?d/n*100:0}%"></i></div>
      ${active.items.map((it,i)=>card(it,i)).join('')}
      <div class="foot">
       <button class="big tint" data-a="add">Oefening toevoegen</button>
@@ -400,11 +404,11 @@ function render(){
   $('navL').innerHTML='';$('navT').textContent='';
   m.innerHTML=`<h1 style="margin-bottom:8px">Gym training</h1>
    <p class="hd">Lopende sessies</p>
-   <div class="group">${active?`<div class="lrow"><button class="rowb" data-a="resume"><span class="lbl">${DAYN[active.day]}<small>${active.type==='int'?'Interval · '+mmss(intSecs(active))+' min':doneN(active)+' van '+active.items.length+' klaar'} · gestart ${esc(fdate(active.ts||Date.now()))}</small></span><span class="chev">&#8250;</span></button><button class="xs" data-a="adel" aria-label="Lopende sessie verwijderen">&#x2715;</button></div>`
+   <div class="group">${active?`<div class="lrow"><button class="rowb" data-a="resume"><span class="lbl">${esc(sname(active))}<small>${DAYN[active.day]} · ${active.type==='int'?mmss(intSecs(active))+' min':doneN(active)+' van '+active.items.length+' klaar'}</small></span><span class="chev">&#8250;</span></button><button class="xs" data-a="adel" aria-label="Lopende sessie verwijderen">&#x2715;</button></div>`
      :'<p class="empty" style="padding:16px">Geen lopende sessie.</p>'}</div>
    <button class="big" data-a="new" style="margin-top:16px">Nieuwe sessie</button>
    <p class="hd">Afgeronde sessies</p>
-   <div class="group">${hist.length?hist.map((h,k)=>`<button class="rowb" data-a="hopen" data-i="${k}"><span class="lbl">${esc(DAYN[h.day]||h.day)}<small>${esc(fdate(h.ts,true))} · ${h.items.length} ${h.items.length===1?'oefening':'oefeningen'}</small></span><span class="chev">&#8250;</span></button>`).join('')
+   <div class="group">${hist.length?hist.map((h,k)=>`<button class="rowb" data-a="hopen" data-i="${k}"><span class="lbl">${esc(sname(h))}<small>${esc(DAYN[h.day]||h.day)} · ${h.items.length} ${h.items.length===1?'oefening':'oefeningen'}</small></span><span class="chev">&#8250;</span></button>`).join('')
      :'<p class="empty" style="padding:16px">Nog geen afgeronde sessies.</p>'}</div>
    <p class="note" id="syncNote">${esc(noteText())}</p>
    ${user?'<p class="note"><button class="nb" style="display:inline-flex;min-height:44px" data-a="logout">Uitloggen</button></p>':''}`;
@@ -468,13 +472,13 @@ function menu(){
 
 function hopen(k){
   const h=hist[k];if(!h)return;
-  sheet(`${DAYN[h.day]||h.day}, ${fdate(h.ts,true)}`,`<div class="group">${h.items.map(x=>`<div class="rowb" style="display:block"><span class="mg" style="--c:${MG[x.m]||'#8e8e93'}">${esc(x.m)}</span><div style="font-weight:600;margin:2px 0">${esc(x.n)}</div><small>${x.sets.map((s,j)=>s.sec?`${s.sec} s`:`Set ${j+1}: ${s.r??'?'}${s.kg==null?' reps':' x '+esc(fkg(s.kg))}`).join(' · ')}</small></div>`).join('')}</div>
+  sheet(sname(h),`<div class="group">${h.items.map(x=>`<div class="rowb" style="display:block"><div style="font-weight:600">${esc(x.n)}</div><div class="mg">${esc(x.m)}</div><small>${x.sets.map((s,j)=>s.sec?`${s.sec} s`:`Set ${j+1}: ${s.r??'?'}${s.kg==null?' reps':' x '+esc(fkg(s.kg))}`).join(' · ')}</small></div>`).join('')}</div>
    <button class="big tint" id="hdel" style="margin-top:16px;color:var(--red)">Sessie verwijderen</button>`,()=>{
     $('hdel').onclick=()=>ask('Sessie verwijderen?','Deze sessie verdwijnt uit je afgeronde sessies.','Verwijder',()=>{const x=hist.splice(k,1)[0];ls.set('gym.hist',hist);del('sessions/'+x.id);render()});
   });
 }
 function newSession(){
-  const start=d=>{const t=prog.days[d];active={day:d,ts:Date.now(),...(t.type==='int'?{type:'int',rest:t.rest,rounds:t.rounds||1}:{}),items:t.items.map(it=>({u:uid(),...it,log:null}))};saveActive();stopT();go('session')};
+  const start=d=>{const t=prog.days[d],now=Date.now();active={day:d,ts:now,name:sname({day:d,ts:now}),...(t.type==='int'?{type:'int',rest:t.rest,rounds:t.rounds||1}:{}),items:t.items.map(it=>({u:uid(),...it,log:null}))};saveActive();stopT();go('session')};
   const lh=hist.find(h=>/^d\d/.test(h.day));
   sheet('Nieuwe sessie',`<p class="meta" style="margin:0 0 12px">Kies een sjabloon.</p><div class="menu">${Object.keys(DAYN).map((d,k)=>{const its=prog.days[d].items,gs=[...new Set(its.map(i=>ex(i.ex).m))];
     const isLast=lh&&lh.day===d;
@@ -551,7 +555,7 @@ function input(i){
 
 function picker(cur,title,extra,onPick){
   const m=cur?ex(cur).m:null;
-  const item=e=>`<button class="pick" data-pick="${esc(e.id)}"><strong>${esc(e.n)}</strong><span class="mg" style="--c:${MG[e.m]||'#8e8e93'}">${esc(e.m)}</span></button>`;
+  const item=e=>`<button class="pick" data-pick="${esc(e.id)}"><strong>${esc(e.n)}<span class="mg">${esc(e.m)}</span></strong></button>`;
   const grp=(t,xs)=>xs.length?`<p class="grp">${esc(t)}</p><div class="group">${xs.map(item).join('')}</div>`:'';
   const list=f=>{const all=allEx().filter(e=>e.id!==cur&&(!f||e.n.toLowerCase().includes(f)));
     return (m?grp('Zelfde spiergroep ('+m+')',all.filter(e=>e.m===m)):'')
@@ -585,10 +589,10 @@ function repl(i){
 
 // ---- intervalsessies ----
 function renderInt(m){
-  $('navL').innerHTML=back;$('navT').textContent=DAYN[active.day];$('navR').innerHTML='';
+  $('navL').innerHTML=back;$('navT').textContent=kind(active.day);$('navR').innerHTML='';
   $('tb').classList.remove('on');$('mainW').className='';
   const n=active.items.length;
-  m.innerHTML=`<h1>${esc(DAYN[active.day])}</h1><p class="sub">Interval · ${mmss(intSecs(active))} min · ${n} oefeningen · ${active.rounds||1} ${(active.rounds||1)===1?'ronde':'rondes'}</p>
+  m.innerHTML=`<h1 class="sn">${esc(sname(active))}</h1><p class="sub">Interval · ${mmss(intSecs(active))} min · ${n} oefeningen · ${active.rounds||1} ${(active.rounds||1)===1?'ronde':'rondes'}</p>
    <button class="big" data-a="istart">Start</button>
    <p class="hd">Oefeningen, seconden werk</p>
    <div class="group">${active.items.map((it,i)=>{const e=ex(it.ex);return `<div class="irow"><span class="lbl"><button class="ttl" style="font-size:16px;font-weight:500;min-height:0;padding:2px 0" data-a="vid" data-i="${i}">${esc(e.n)}</button><small class="mg" style="--c:${MG[e.m]||'#8e8e93'};display:flex">${esc(e.m)}</small></span>
@@ -646,14 +650,14 @@ $('pl').addEventListener('click',ev=>{const t=ev.target.closest('[data-p]');if(!
   if(a==='skip'){const e=plElapsed();let acc=0;for(const p of pl.ph){acc+=p.dur;if(acc>e)break}pl.start-=(acc-e)*1000+1;plTick()}
 });
 function saveInt(){
-  const ts=Date.now(),rec={id:'s'+ts,ts,day:active.day,type:'int',items:active.items.map(i=>({ex:i.ex,n:ex(i.ex).n,m:ex(i.ex).m,sets:Array.from({length:active.rounds||1},()=>({sec:i.sec}))}))};
+  const ts=Date.now(),rec={id:'s'+ts,ts,day:active.day,name:sname(active),type:'int',items:active.items.map(i=>({ex:i.ex,n:ex(i.ex).n,m:ex(i.ex).m,sets:Array.from({length:active.rounds||1},()=>({sec:i.sec}))}))};
   hist.unshift(rec);ls.set('gym.hist',hist);put('sessions/'+rec.id,rec);
   active=null;saveActive();go('home');toast('Sessie opgeslagen.');
 }
 function saveSession(){
   const done=active.items.filter(i=>i.log&&i.log.length);
   if(!done.length){toast('Vul eerst bij minstens een oefening je input in');return}
-  const ts=Date.now(),rec={id:'s'+ts,ts,day:active.day,items:done.map(i=>({ex:i.ex,n:ex(i.ex).n,m:ex(i.ex).m,sets:i.log}))};
+  const ts=Date.now(),rec={id:'s'+ts,ts,day:active.day,name:sname(active),items:done.map(i=>({ex:i.ex,n:ex(i.ex).n,m:ex(i.ex).m,sets:i.log}))};
   hist.unshift(rec);ls.set('gym.hist',hist);put('sessions/'+rec.id,rec);
   done.forEach(i=>{last[i.ex]={ex:i.ex,sets:i.log,ts};put('last/'+i.ex,last[i.ex])});ls.set('gym.last',last);
   active=null;saveActive();ls.set('gym.drafts',null);stopT();go('home');
