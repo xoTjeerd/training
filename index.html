@@ -620,8 +620,9 @@ document.addEventListener('visibilitychange',()=>{if(tEnd&&!document.hidden)tick
 
 // sheet
 const ov=$('ov');
-function sheet(title,html,bind){$('shT').textContent=title;const o=$('shB'),nb=o.cloneNode(false);o.replaceWith(nb);nb.innerHTML=html;ov.classList.add('on');document.body.style.overflow='hidden';bind&&bind($('shB'));$('shX').focus()}
-function close(){ov.classList.remove('on');document.body.style.overflow='';$('shB').innerHTML=''}
+let onClose=null;
+function sheet(title,html,bind){onClose=null;$('shT').textContent=title;const o=$('shB'),nb=o.cloneNode(false);o.replaceWith(nb);nb.innerHTML=html;ov.classList.add('on');document.body.style.overflow='hidden';bind&&bind($('shB'));$('shX').focus()}
+function close(){const f=onClose;onClose=null;if(f)f();ov.classList.remove('on');document.body.style.overflow='';$('shB').innerHTML=''}
 $('shX').onclick=close;
 let downOnOv=false;ov.addEventListener('pointerdown',e=>{downOnOv=e.target===ov});ov.addEventListener('click',e=>{if(e.target===ov&&downOnOv)close();downOnOv=false});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))close()});
@@ -705,7 +706,7 @@ function input(i){
     <div><label for="std-r">Reps</label><input class="txt" id="std-r" inputmode="numeric" value="${it.r}"></div>
     <div><label for="std-kg">Advies kg</label><input class="txt" id="std-kg" inputmode="decimal" value="${it.kg==null?'':String(it.kg).replace('.',',')}"></div></div>
     <p class="meta" style="font-size:13px;margin-top:6px">Geldt ook voor ${DAYN[active.day]} in je programma.</p></details>
-   <div class="row2"><button class="big tint" id="clr">${it.log?'Opnieuw':'Annuleer'}</button><button class="big" id="ok">Bewaar</button></div>`,b=>{
+   <div class="row2"><button class="big tint" id="clr">${it.log?'Opnieuw':'Sluiten'}</button><button class="big" id="ok">Bewaar</button></div>`,b=>{
     draw(b);
     b.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){rows[+t.dataset.j][t.dataset.f]=t.dataset.f==='r'?(parseInt(t.value)||null):num(t.value)}});
     b.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
@@ -716,13 +717,15 @@ function input(i){
           toast(kg>0&&pm!=null&&kg>pm?'Nieuw record: '+String(kg).replace('.',',')+' kg! Rust '+rest+' s gestart':'Rust '+rest+' s gestart')}}});
     $('allSet').onclick=()=>{rows.forEach(x=>x.d=true);draw(b)};
     $('addSet').onclick=()=>{const n=clone(rows[rows.length-1]||{r:it.r,kg:a.kg});n.d=false;rows.push(n);draw(b)};
-    $('clr').onclick=()=>{if(it.log){it.rows=planRows(it);syncLog(it);saveActive();render()}close()};
-    $('ok').onclick=()=>{
+    // alles wat je in dit venster wijzigt blijft bewaard, ook als je het met het kruisje of de achtergrond sluit
+    $('clr').onclick=()=>{if(it.log){onClose=null;it.rows=planRows(it);syncLog(it);saveActive();render()}close()};
+    $('ok').onclick=()=>close();
+    onClose=()=>{
       const s=parseInt($('std-s').value),r=parseInt($('std-r').value),k=$('std-kg').value.trim()===''?null:num($('std-kg').value);
       if(s>0&&r>0&&(s!==it.s||r!==it.r||k!==it.kg)){it.s=s;it.r=r;it.kg=k;const p=prog.days[active.day].items.find(x=>x.ex===it.ex);if(p){p.s=s;p.r=r;p.kg=k;saveProg()}}
       const wasOpen=openIdx()===i;it.rows=rows.filter(x=>x.r!=null||x.kg!=null);syncLog(it);if(it.log&&!active.started)active.started=Date.now();
       let adv=false;if(wasOpen&&full(it)){active.cur=null;const nx=openIdx();adv=nx>=0&&nx!==i}
-      saveActive();close();render();if(adv)scrollToCard(openIdx());
+      saveActive();setTimeout(()=>{render();if(adv)scrollToCard(openIdx())},0);
     };
   });
 }
