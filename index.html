@@ -49,6 +49,22 @@ main.s{padding-bottom:110px}
 .rowb small{display:block;color:var(--mute);font-size:15px}
 .tag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;background:var(--fill);color:var(--blue);font-size:12px;font-weight:600;vertical-align:2px}
 .lrow{display:flex;align-items:center;background:var(--card)}
+.sets{display:grid;gap:6px;margin-top:10px}
+.srow{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:10px;padding:0 4px 0 0}
+.srow.on{background:color-mix(in srgb,var(--green) 16%,transparent)}
+.sval{flex:1;text-align:left;min-height:44px;padding:0 12px;font-size:15px}
+.sval span{color:var(--mute);margin-right:8px}
+.sval b{font-weight:600}
+.chk2{width:36px;height:36px;border-radius:50%;border:2px solid var(--sep);color:transparent;font-size:17px;font-weight:700;flex:none}
+.srow.on .chk2{background:var(--green);border-color:var(--green);color:#fff}
+.note2{font-size:14px;color:var(--mute);font-style:italic;margin:2px 0 0}
+.sd{width:32px;height:32px;border-radius:50%;border:2px solid var(--sep);color:transparent;font-weight:700;align-self:center;margin-top:16px}
+.sd.on{background:var(--green);border-color:var(--green);color:#fff}
+.chart{width:100%;height:auto;display:block;margin:4px 0 2px}
+.pr{display:flex;gap:10px;margin:4px 0 12px}
+.pr div{flex:1;background:var(--card);border-radius:12px;padding:10px 12px}
+.pr b{display:block;font-size:22px;font-weight:700}
+.pr small{color:var(--mute);font-size:13px}
 .lrow .rowb{flex:1}
 .xs{width:44px;height:44px;flex:none;margin-right:6px;border-radius:50%;color:var(--mute);font-size:14px}
 .xs:hover{color:var(--red)}
@@ -142,7 +158,7 @@ h3{font-size:20px;line-height:1.2;font-weight:600;margin:6px 0 4px}
 .sh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .sh h4{font-size:20px;font-weight:700;margin:0;flex:1;line-height:1.2}
 .x{width:32px;height:32px;border-radius:50%;background:var(--fill);color:var(--mute);font-size:15px;font-weight:700;flex:none}
-.set{display:grid;grid-template-columns:50px minmax(0,1fr) minmax(0,1fr) 32px;gap:8px;align-items:end;padding:10px 0;border-bottom:.5px solid var(--sep)}
+.set{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(0,1fr) 32px;gap:8px;align-items:end;padding:10px 0;border-bottom:.5px solid var(--sep)}
 .set>b{align-self:center;font-size:15px;font-weight:600}
 .set .lab{font-size:13px;color:var(--mute)}
 .step{display:flex;margin-top:2px;background:var(--card);border-radius:10px;overflow:hidden}
@@ -383,7 +399,16 @@ const allEx=()=>[...LIB,...prog.custom];
 // advies: het (zwaarste) gewicht van vorige keer; haalde je toen bij alle sets je reps, dan +2,5 kg
 const advice=it=>{const l=last[it.ex];if(l&&l.sets?.length){const k=l.sets.map(s=>s.kg).filter(k=>k!=null);if(k.length){const kg=Math.max(...k);
   const all=kg>0&&l.sets.length>=it.s&&l.sets.every(s=>(s.r||0)>=it.r);return all?{kg:kg+2.5,src:'vorige keer +2,5',up:true}:{kg,src:'vorige keer'}}}return{kg:it.kg,src:''}};
-const doneN=a=>a.items.filter(i=>i.log&&i.log.length).length;
+// sets per oefening: rows=[{r,kg,d}] waarbij d=afgevinkt; log = de afgevinkte sets
+const planRows=it=>{const a=advice(it),l=last[it.ex];return(!a.up&&l?.sets?.length?l.sets.map(x=>({r:x.r,kg:x.kg})):Array.from({length:it.s},()=>({r:it.r,kg:a.kg}))).map(x=>({...x,d:false}))};
+const ensureRows=it=>{if(!it.rows)it.rows=it.log?it.log.map(x=>({r:x.r,kg:x.kg,d:true})):planRows(it);return it.rows};
+const syncLog=it=>{const l=(it.rows||[]).filter(x=>x.d).map(x=>({r:x.r,kg:x.kg}));it.log=l.length?l:null};
+const full=it=>{const r=ensureRows(it);return r.length>0&&r.every(x=>x.d)};
+const doneN=a=>a.items.filter(i=>a.type==='int'?false:full(i)).length;
+const fset=s=>s.kg==null||+s.kg===0?(s.r??'?')+(s.kg==null?' reps':' x eigen gewicht'):(s.r??'?')+' x '+String(s.kg).replace('.',',')+' kg';
+const prevMax=id=>{let m=null;for(const h of hist)for(const x of h.items)if(x.ex===id)for(const st of x.sets)if(st.kg!=null&&(m==null||st.kg>m))m=st.kg;return m};
+const fdur=m=>m==null?'':(m<60?m+' min':Math.floor(m/60)+' u '+(m%60)+' min');
+const durOf=(a,now)=>{const st=a.started||a.ts;const m=Math.round((now-st)/60000);return m>=1&&m<=300?m:null};
 
 const $=i=>document.getElementById(i);
 const toastEl=$('toast');let tt;
@@ -482,15 +507,13 @@ const myVid=e=>{const pv=prog.vids||{};return e.id in pv?pv[e.id]:VIDS[e.id]};
 const vidUrl=e=>okVid(myVid(e))?myVid(e):'https://www.youtube.com/results?search_query='+encodeURIComponent(e.n+' exercise form');
 const dots='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
 function card(it,i){
-  const e=ex(it.ex),c=MG[e.m]||'#8e8e93',done=it.log&&it.log.length,a=advice(it);
-  const body=done
-    ?`<ol class="log">${it.log.map((s,j)=>`<li><span>Set ${j+1}</span>${s.kg==null?(s.r??'?')+' reps':(s.r??'?')+' x '+esc(fkg(s.kg))}</li>`).join('')}</ol>`
-    :`<p class="meta">${it.s} x ${it.r} · Advies <b>${esc(fkg(a.kg))}</b>${a.src?' ('+a.src+')':''}</p>`;
+  const e=ex(it.ex),rows=ensureRows(it),done=full(it),a=advice(it),note=(prog.notes||{})[it.ex];
+  const body=`<p class="meta">${done?'<span class="ok">&#10003; Klaar</span>':`${it.s} x ${it.r} · Advies <b>${esc(fkg(a.kg))}</b>${a.src?' ('+a.src+')':''}`}</p>
+   <div class="sets">${rows.map((s,j)=>`<div class="srow${s.d?' on':''}"><button class="sval" data-a="input" data-i="${i}"><span>Set ${j+1}</span><b>${esc(fset(s))}</b></button><button class="chk2" data-a="tick" data-i="${i}" data-j="${j}" aria-label="Set ${j+1} ${s.d?'niet meer afvinken':'afvinken'}" aria-pressed="${s.d}">&#10003;</button></div>`).join('')}</div>`;
   return `<article class="card">
   <div class="hd2"><button class="ttl" data-a="vid" data-i="${i}" aria-label="${okVid(myVid(e))?'Video ':'Video instellen '}${esc(e.n)}">${esc(e.n)}${okVid(myVid(e))?infoIco:''}</button><button class="more" data-a="more" data-i="${i}" aria-label="Meer opties">${dots}</button></div>
-  <div class="mg" style="margin:-4px 0 6px">${esc(e.m)}</div>
-  <button class="cb" data-a="input" data-i="${i}">${body}
-   <span class="f2">${done?'<span class="ok">&#10003; Klaar</span>':''}<span class="pill${done?'':' on'}">${done?'Wijzig':'Invullen'}</span></span></button>
+  <div class="mg" style="margin:-4px 0 4px">${esc(e.m)}</div>${note?`<p class="note2">${esc(note)}</p>`:''}
+  ${body}
  </article>`;
 }
 function erow(it,i,n){const e=ex(it.ex);
@@ -516,7 +539,7 @@ function render(){
     $('navR').innerHTML=`<button class="nb r" data-a="edit" style="font-weight:${editing?600:400}">${editing?'Klaar':'Wijzig'}</button>`;
     if(editing){m.innerHTML=`<h1 class="sn">${esc(sname(active))}</h1><p class="sub">Verplaats of verwijder oefeningen.</p><div class="group">${active.items.map((it,i)=>erow(it,i,n)).join('')}</div>
       <div class="foot"><button class="big tint" data-a="add">Oefening toevoegen</button><button class="big" data-a="edit">Klaar</button></div>`;drawTimer();return}
-    m.innerHTML=`<h1 class="sn">${esc(sname(active))}</h1><p class="sub">${DAYN[active.day]} · ${d} van ${n} oefeningen klaar</p><div class="bar"><i style="width:${n?d/n*100:0}%"></i></div>
+    m.innerHTML=`<h1 class="sn">${esc(sname(active))}</h1><p class="sub">${DAYN[active.day]} · ${d} van ${n} oefeningen klaar${active.started?' · gestart '+new Date(active.started).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):''}</p><div class="bar"><i style="width:${n?d/n*100:0}%"></i></div>
      ${active.items.map((it,i)=>card(it,i)).join('')}
      <div class="foot">
       <button class="big tint" data-a="add">Oefening toevoegen</button>
@@ -533,8 +556,9 @@ function render(){
      :'<p class="empty" style="padding:16px">Geen lopende sessie.</p>'}</div>
    <button class="big" data-a="new" style="margin-top:16px">Nieuwe sessie</button>
    <p class="hd">Afgeronde sessies</p>
-   <div class="group">${hist.length?hist.map((h,k)=>`<button class="rowb" data-a="hopen" data-i="${k}"><span class="lbl">${esc(sname(h))}<small>${esc(DAYN[h.day]||h.day)} · ${h.items.length} ${h.items.length===1?'oefening':'oefeningen'}</small></span><span class="chev">&#8250;</span></button>`).join('')
+   <div class="group">${hist.length?hist.map((h,k)=>`<button class="rowb" data-a="hopen" data-i="${k}"><span class="lbl">${esc(sname(h))}<small>${esc(DAYN[h.day]||h.day)} · ${h.items.length} ${h.items.length===1?'oefening':'oefeningen'}${h.dur?' · '+fdur(h.dur):''}</small></span><span class="chev">&#8250;</span></button>`).join('')
      :'<p class="empty" style="padding:16px">Nog geen afgeronde sessies.</p>'}</div>
+   <p class="note"><button class="nb" style="display:inline-flex;min-height:44px" data-a="export">Exporteren en back-up</button></p>
    <p class="note" id="syncNote">${esc(noteText())}</p>
    ${user?'<p class="note"><button class="nb" style="display:inline-flex;min-height:44px" data-a="logout">Uitloggen</button></p>':''}`;
 }
@@ -597,7 +621,7 @@ function menu(){
 
 function hopen(k){
   const h=hist[k];if(!h)return;
-  sheet(sname(h),`<div class="group">${h.items.map(x=>`<div class="rowb" style="display:block"><div style="font-weight:600">${esc(x.n)}</div><div class="mg">${esc(x.m)}</div><small>${x.sets.map((s,j)=>s.sec?`${s.sec} s`:`Set ${j+1}: ${s.r??'?'}${s.kg==null?' reps':' x '+esc(fkg(s.kg))}`).join(' · ')}</small></div>`).join('')}</div>
+  sheet(sname(h),`${h.dur?`<p class="meta" style="margin:0 0 10px">Duur ${fdur(h.dur)}</p>`:''}<div class="group">${h.items.map(x=>`<div class="rowb" style="display:block"><div style="font-weight:600">${esc(x.n)}</div><div class="mg">${esc(x.m)}</div><small>${x.sets.map((s,j)=>s.sec?`${s.sec} s`:`Set ${j+1}: ${s.r??'?'}${s.kg==null?' reps':' x '+esc(fkg(s.kg))}`).join(' · ')}</small></div>`).join('')}</div>
    <button class="big tint" id="hdel" style="margin-top:16px;color:var(--red)">Sessie verwijderen</button>`,()=>{
     $('hdel').onclick=()=>ask('Sessie verwijderen?','Deze sessie verdwijnt uit je afgeronde sessies.','Verwijder',()=>{const x=hist.splice(k,1)[0];ls.set('gym.hist',hist);del('sessions/'+x.id);render()});
   });
@@ -635,44 +659,48 @@ function video(it){
 function more(i){
   const it=active.items[i],e=ex(it.ex);
   sheet(e.n,`<div class="menu">
-   <button class="rowb" data-o="input"><span class="lbl">${it.log?'Input wijzigen':'Input invullen'}</span><span class="chev">&#8250;</span></button>
+   <button class="rowb" data-o="input"><span class="lbl">Sets bewerken</span><span class="chev">&#8250;</span></button>
+   <button class="rowb" data-o="prog"><span class="lbl">Voortgang</span><span class="chev">&#8250;</span></button>
+   <button class="rowb" data-o="note"><span class="lbl">${(prog.notes||{})[it.ex]?'Notitie wijzigen':'Notitie toevoegen'}<small>Bijvoorbeeld stoel op stand 4</small></span><span class="chev">&#8250;</span></button>
    <button class="rowb" data-o="info"><span class="lbl">Video instellen</span><span class="chev">&#8250;</span></button>
    <button class="rowb" data-o="repl"><span class="lbl">Vervang oefening<small>Als het apparaat bezet is</small></span><span class="chev">&#8250;</span></button>
    <button class="rowb" data-o="edit"><span class="lbl">Volgorde wijzigen</span><span class="chev">&#8250;</span></button>
    <button class="rowb" data-o="del"><span class="lbl" style="color:var(--red)">Uit deze sessie halen</span></button></div>`,b=>{
     b.addEventListener('click',ev=>{const t=ev.target.closest('[data-o]');if(!t)return;const o=t.dataset.o;close();
-      if(o==='input')input(i);if(o==='info')info(it);if(o==='repl')repl(i);
+      if(o==='input')input(i);if(o==='info')info(it);if(o==='repl')repl(i);if(o==='prog')progress(it.ex);if(o==='note')noteEdit(it.ex);
       if(o==='edit'){editing=true;render();scrollTo({top:0})}
       if(o==='del'){active.items.splice(i,1);saveActive();render();toast(e.n+' verwijderd')}})});
 }
 
 function input(i){
   const it=active.items[i],e=ex(it.ex),a=advice(it);
-  let rows=it.log?clone(it.log):(!a.up&&last[it.ex]?.sets?.length?clone(last[it.ex].sets):Array.from({length:it.s},()=>({r:it.r,kg:a.kg})));
-  const draw=b=>{b.querySelector('#sets').innerHTML=rows.map((s,j)=>`<div class="set"><b>Set ${j+1}</b>
+  let rows=clone(ensureRows(it));
+  const draw=b=>{b.querySelector('#sets').innerHTML=rows.map((s,j)=>`<div class="set"><button class="sd${s.d?' on':''}" data-t="${j}" aria-label="Set ${j+1} ${s.d?'niet meer afvinken':'afvinken'}" aria-pressed="${!!s.d}">&#10003;</button>
     <div class="lab">Reps<div class="step"><button data-s="r" data-d="-1" data-j="${j}" aria-label="Minder reps">&#8722;</button><input id="r-${j}" data-f="r" data-j="${j}" inputmode="numeric" value="${s.r??''}"><button data-s="r" data-d="1" data-j="${j}" aria-label="Meer reps">+</button></div></div>
     <div class="lab">Kg<div class="step"><button data-s="kg" data-d="-2.5" data-j="${j}" aria-label="Minder gewicht">&#8722;</button><input id="k-${j}" data-f="kg" data-j="${j}" inputmode="decimal" value="${s.kg==null?'':String(s.kg).replace('.',',')}"><button data-s="kg" data-d="2.5" data-j="${j}" aria-label="Meer gewicht">+</button></div></div>
     <button class="del" data-rm="${j}" aria-label="Set ${j+1} verwijderen">&#x2715;</button></div>`).join('')};
   sheet(e.n,`<p class="meta" style="margin:0">Standaard ${it.s} x ${it.r} · Advies ${esc(fkg(a.kg))}. Gewicht 0 is eigen gewicht.</p>
    <div id="sets"></div>
-   <button class="big tint" id="addSet" style="margin-top:12px;min-height:44px">Set toevoegen</button>
+   <div class="row2" style="margin-top:12px"><button class="big tint" id="addSet" style="min-height:44px">Set toevoegen</button><button class="big tint" id="allSet" style="min-height:44px">Alles afvinken</button></div>
    <details><summary>Standaard aanpassen</summary><div class="std">
     <div><label for="std-s">Sets</label><input class="txt" id="std-s" inputmode="numeric" value="${it.s}"></div>
     <div><label for="std-r">Reps</label><input class="txt" id="std-r" inputmode="numeric" value="${it.r}"></div>
     <div><label for="std-kg">Advies kg</label><input class="txt" id="std-kg" inputmode="decimal" value="${it.kg==null?'':String(it.kg).replace('.',',')}"></div></div>
     <p class="meta" style="font-size:13px;margin-top:6px">Geldt ook voor ${DAYN[active.day]} in je programma.</p></details>
-   <div class="row2"><button class="big tint" id="clr">${it.log?'Input wissen':'Annuleer'}</button><button class="big" id="ok">Bewaar</button></div>`,b=>{
+   <div class="row2"><button class="big tint" id="clr">${it.log?'Opnieuw':'Annuleer'}</button><button class="big" id="ok">Bewaar</button></div>`,b=>{
     draw(b);
     b.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){rows[+t.dataset.j][t.dataset.f]=t.dataset.f==='r'?(parseInt(t.value)||null):num(t.value)}});
     b.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
       if(t.dataset.s){const j=+t.dataset.j,f=t.dataset.s,dl=+t.dataset.d;let v=(rows[j][f]??0)+dl;if(v<0)v=0;rows[j][f]=f==='r'?Math.round(v):Math.round(v*100)/100;draw(b)}
-      else if(t.dataset.rm){rows.splice(+t.dataset.rm,1);draw(b)}});
-    $('addSet').onclick=()=>{rows.push(clone(rows[rows.length-1]||{r:it.r,kg:a.kg}));draw(b)};
-    $('clr').onclick=()=>{if(it.log){it.log=null;saveActive();render()}close()};
+      else if(t.dataset.rm){rows.splice(+t.dataset.rm,1);draw(b)}
+      else if(t.dataset.t){const j=+t.dataset.t;rows[j].d=!rows[j].d;draw(b)}});
+    $('allSet').onclick=()=>{rows.forEach(x=>x.d=true);draw(b)};
+    $('addSet').onclick=()=>{const n=clone(rows[rows.length-1]||{r:it.r,kg:a.kg});n.d=false;rows.push(n);draw(b)};
+    $('clr').onclick=()=>{if(it.log){it.rows=planRows(it);syncLog(it);saveActive();render()}close()};
     $('ok').onclick=()=>{
       const s=parseInt($('std-s').value),r=parseInt($('std-r').value),k=$('std-kg').value.trim()===''?null:num($('std-kg').value);
       if(s>0&&r>0&&(s!==it.s||r!==it.r||k!==it.kg)){it.s=s;it.r=r;it.kg=k;const p=prog.days[active.day].items.find(x=>x.ex===it.ex);if(p){p.s=s;p.r=r;p.kg=k;saveProg()}}
-      it.log=rows.filter(x=>x.r!=null||x.kg!=null);if(!it.log.length)it.log=null;
+      it.rows=rows.filter(x=>x.r!=null||x.kg!=null);syncLog(it);if(it.log&&!active.started)active.started=Date.now();
       saveActive();close();render();
     };
   });
@@ -708,7 +736,7 @@ function repl(i){
    `<label class="chk"><input type="checkbox" id="keep"> Ook vast vervangen in ${DAYN[active.day]}</label>
     <button class="big tint" id="rm" style="color:var(--red);min-height:44px;margin-top:4px">Uit deze sessie halen</button>`,
    id=>{const keep=$('keep')?.checked,old=it.ex,e=ex(id);
-     Object.assign(it,{ex:id,s:e.s,r:e.r,kg:e.kg,log:null});
+     Object.assign(it,{ex:id,s:e.s,r:e.r,kg:e.kg,log:null,rows:null});
      if(keep){const p=prog.days[active.day].items.find(x=>x.ex===old);if(p){Object.assign(p,{ex:id,s:e.s,r:e.r,kg:e.kg});saveProg()}}
      saveActive();render();toast(e.n+' staat erin');});
   $('rm').onclick=()=>{active.items.splice(i,1);saveActive();close();render()};
@@ -716,14 +744,17 @@ function repl(i){
 
 // ---- intervalsessies ----
 function renderInt(m){
-  $('navL').innerHTML=back;$('navT').textContent=kind(active.day);$('navR').innerHTML='';
+  $('navL').innerHTML=back;$('navT').textContent=kind(active.day);
+  $('navR').innerHTML=`<button class="nb r" data-a="edit" style="font-weight:${editing?600:400}">${editing?'Klaar':'Wijzig'}</button>`;
   $('tb').classList.remove('on');$('mainW').className='';
   const n=active.items.length;
+  if(editing){m.innerHTML=`<h1 class="sn">${esc(sname(active))}</h1><p class="sub">Verplaats of verwijder oefeningen.</p><div class="group">${active.items.map((it,i)=>erow(it,i,n)).join('')}</div>
+      <div class="foot"><button class="big tint" data-a="iadd">Oefening toevoegen</button><button class="big" data-a="edit">Klaar</button></div>`;return}
   m.innerHTML=`<h1 class="sn">${esc(sname(active))}</h1><p class="sub">Interval · ${mmss(intSecs(active))} min · ${n} oefeningen · ${active.rounds||1} ${(active.rounds||1)===1?'ronde':'rondes'}</p>
    <button class="big" data-a="istart">Start</button>
-   <p class="hd">Oefeningen, seconden werk</p>
+   <p class="hd">Oefeningen, seconden werk. Volgorde wijzigen of verwijderen via Wijzig.</p>
    <div class="group">${active.items.map((it,i)=>{const e=ex(it.ex);return `<div class="irow"><span class="lbl"><button class="ttl" style="font-size:16px;font-weight:500;min-height:0;padding:2px 0" data-a="vid" data-i="${i}">${esc(e.n)}</button><small class="mg" style="--c:${MG[e.m]||'#8e8e93'};display:flex">${esc(e.m)}</small></span>
-     <div class="sst"><button data-a="isec" data-i="${i}" data-d="-5" aria-label="5 seconden minder">&#8722;</button><span>${it.sec} s</span><button data-a="isec" data-i="${i}" data-d="5" aria-label="5 seconden meer">+</button></div><button class="xs" style="margin:0" data-a="idel" data-i="${i}" aria-label="${esc(e.n)} verwijderen">&#x2715;</button></div>`}).join('')}</div>
+     <div class="sst"><button data-a="isec" data-i="${i}" data-d="-5" aria-label="5 seconden minder">&#8722;</button><span>${it.sec} s</span><button data-a="isec" data-i="${i}" data-d="5" aria-label="5 seconden meer">+</button></div></div>`}).join('')}</div>
    <button class="big tint" data-a="iadd" style="margin-top:10px;min-height:44px">Oefening toevoegen</button>
    <p class="hd">Rondes</p>
    <div class="seg" role="group" aria-label="Rondes">${[1,2,3,4].map(v=>`<button data-a="irnd" data-v="${v}" aria-pressed="${v===(active.rounds||1)}">${v}</button>`).join('')}</div>
@@ -738,7 +769,7 @@ const vib=()=>{try{navigator.vibrate?.(250)}catch{}};
 function phasesOf(a){const R=a.rounds||1,n=a.items.length,ph=[{t:'prep',i:0,r:0,dur:5}];for(let r=0;r<R;r++)a.items.forEach((it,i)=>{ph.push({t:'work',i,r,dur:it.sec});const last=r===R-1&&i===n-1;if(!last)ph.push({t:'rest',i:(i+1)%n,r:i===n-1?r+1:r,dur:a.rest})});return ph}
 const plElapsed=()=>((pl.paused||Date.now())-pl.start-pl.pt)/1000;
 function startInt(){
-  ensureAC();stopT();
+  ensureAC();stopT();if(!active.started){active.started=Date.now();saveActive()}
   pl={ph:phasesOf(active),start:Date.now(),paused:null,pt:0,idx:-1,sec:-1};
   pl.total=pl.ph.reduce((a,p)=>a+p.dur,0);
   $('pl').classList.add('on');document.body.style.overflow='hidden';$('plP').textContent='Pauze';
@@ -777,18 +808,82 @@ $('pl').addEventListener('click',ev=>{const t=ev.target.closest('[data-p]');if(!
   if(a==='skip'){const e=plElapsed();let acc=0;for(const p of pl.ph){acc+=p.dur;if(acc>e)break}pl.start-=(acc-e)*1000+1;plTick()}
 });
 function saveInt(){
-  const ts=Date.now(),rec={id:'s'+ts,ts,day:active.day,name:sname(active),type:'int',items:active.items.map(i=>({ex:i.ex,n:ex(i.ex).n,m:ex(i.ex).m,sets:Array.from({length:active.rounds||1},()=>({sec:i.sec}))}))};
+  const ts=Date.now(),rec={id:'s'+ts,ts,day:active.day,name:sname(active),dur:durOf(active,ts),type:'int',items:active.items.map(i=>({ex:i.ex,n:ex(i.ex).n,m:ex(i.ex).m,sets:Array.from({length:active.rounds||1},()=>({sec:i.sec}))}))};
   hist.unshift(rec);ls.set('gym.hist',hist);put('sessions/'+rec.id,rec);
   active=null;saveActive();go('home');toast('Sessie opgeslagen.');
 }
+// ---- voortgang per oefening ----
+function progress(id){
+  const e=ex(id),runs=[];
+  for(const h of hist)for(const x of h.items)if(x.ex===id&&x.sets?.length)runs.push({ts:h.ts,sets:x.sets});
+  runs.sort((a,b)=>a.ts-b.ts);
+  if(!runs.length)return sheet('Voortgang: '+e.n,'<p class="empty" style="padding:16px">Nog geen afgeronde sessies met deze oefening.</p>');
+  const useKg=runs.some(r=>r.sets.some(s=>s.kg>0)),useSec=!useKg&&runs.some(r=>r.sets.some(s=>s.sec));
+  const val=r=>useKg?Math.max(...r.sets.map(s=>s.kg||0)):useSec?Math.max(...r.sets.map(s=>s.sec||0)):Math.max(...r.sets.map(s=>s.r||0));
+  const unit=useKg?' kg':useSec?' s':' reps',f=v=>String(v).replace('.',',')+unit;
+  const vs=runs.map(val),best=Math.max(...vs),bi=vs.lastIndexOf(best),lastV=vs[vs.length-1];
+  const pts=runs.slice(-12),pv=vs.slice(-12),lo=Math.min(...pv),hi=Math.max(...pv),W=300,H=110,P=14;
+  const xy=(v,k)=>[P+(pts.length<2?(W-2*P)/2:k*(W-2*P)/(pts.length-1)),hi===lo?H/2:H-P-(v-lo)/(hi-lo)*(H-2*P)];
+  const poly=pv.map((v,k)=>xy(v,k).join(',')).join(' ');
+  const d=ts=>new Date(ts).toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
+  sheet('Voortgang: '+e.n,`<div class="pr"><div><small>Record</small><b>${esc(f(best))}</b><small>${esc(d(runs[bi].ts))}</small></div><div><small>Laatste keer</small><b>${esc(f(lastV))}</b><small>${esc(d(runs[runs.length-1].ts))}</small></div></div>
+   <div class="group" style="padding:10px 12px"><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Verloop ${useKg?'gewicht':useSec?'seconden':'reps'}"><polyline points="${poly}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${pv.map((v,k)=>{const[x,y]=xy(v,k);return `<circle cx="${x}" cy="${y}" r="${v===best?5:3.5}" fill="${v===best?'var(--green)':'var(--blue)'}"/>`}).join('')}</svg>
+   <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>${esc(d(pts[0].ts))}</span><span>Hoogste ${useKg?'gewicht':useSec?'tijd':'aantal reps'} per keer</span><span>${esc(d(pts[pts.length-1].ts))}</span></div></div>
+   <p class="hd">Laatste keren</p><div class="group">${runs.slice(-10).reverse().map(r=>`<div class="rowb" style="display:block"><div style="font-weight:600">${esc(fdate(r.ts,true))}</div><small>${r.sets.map(s=>s.sec?s.sec+' s':esc(fset(s))).join(' · ')}</small></div>`).join('')}</div>`);
+}
+// ---- notitie per oefening ----
+function noteEdit(id){
+  const e=ex(id),cur=(prog.notes||{})[id]||'';
+  sheet('Notitie: '+e.n,`<textarea class="txt" id="ntxt" rows="3" style="padding:10px 12px;min-height:90px;resize:vertical" placeholder="Bijvoorbeeld stoel op stand 4, pin op 6" aria-label="Notitie">${esc(cur)}</textarea>
+   <div class="row2"><button class="big tint" id="ndel" style="color:var(--red)">${cur?'Weghalen':'Annuleer'}</button><button class="big" id="nok">Bewaar</button></div>`,()=>{
+    $('nok').onclick=()=>{const v=$('ntxt').value.trim();prog.notes={...(prog.notes||{})};if(v)prog.notes[id]=v;else delete prog.notes[id];saveProg();close();render()};
+    $('ndel').onclick=()=>{if(cur){prog.notes={...(prog.notes||{})};delete prog.notes[id];saveProg();render()}close()};
+  });
+}
+// ---- export en back-up ----
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+async function saveFile(name,text,type){
+  const blob=new Blob([text],{type});
+  try{const f=new File([blob],name,{type});if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e?.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+function csvText(){
+  const q=v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},n=v=>v==null?'':String(v).replace('.',',');
+  const out=[['Datum','Sessie','Sjabloon','Oefening','Spiergroep','Set','Reps','Kg','Seconden','Duur sessie (min)'].join(';')];
+  for(const h of [...hist].sort((a,b)=>a.ts-b.ts)){const dt=new Date(h.ts),ds=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+    for(const x of h.items)x.sets.forEach((st,j)=>out.push([ds,sname(h),DAYN[h.day]||h.day,x.n,x.m,j+1,st.r,n(st.kg),st.sec,h.dur].map(q).join(';')))}
+  return '\ufeff'+out.join('\r\n');
+}
+function exportSheet(){
+  sheet('Exporteren en back-up',`<p class="meta" style="margin:0 0 12px">${hist.length} afgeronde ${hist.length===1?'sessie':'sessies'}. Op je iPhone kies je daarna bijvoorbeeld Bewaar in Bestanden of Mail.</p>
+   <div class="menu">
+    <button class="rowb" id="xcsv"><span class="lbl">Trainingen als CSV<small>Opent in Excel of Numbers, een regel per set</small></span><span class="chev">&#8250;</span></button>
+    <button class="rowb" id="xjson"><span class="lbl">Volledige back-up<small>Programma, video's, notities en alle sessies (JSON)</small></span><span class="chev">&#8250;</span></button>
+   </div>
+   <p class="hd">Terugzetten</p>
+   <div class="menu"><label class="rowb" for="ximp" style="cursor:pointer"><span class="lbl">Back-up terugzetten<small>Voegt sessies uit een back-up toe en zet het programma terug</small></span><span class="chev">&#8250;</span></label></div>
+   <input type="file" id="ximp" accept=".json,application/json" style="display:none">`,()=>{
+    $('xcsv').onclick=()=>saveFile('trainingen-'+today()+'.csv',csvText(),'text/csv');
+    $('xjson').onclick=()=>saveFile('training-backup-'+today()+'.json',JSON.stringify({app:'gym-training',v:1,exported:new Date().toISOString(),prog,hist,last},null,1),'application/json');
+    $('ximp').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;let d;try{d=JSON.parse(await f.text())}catch{return toast('Dit bestand kan ik niet lezen')}
+      if(d?.app!=='gym-training'||!Array.isArray(d.hist))return toast('Dit is geen back-up van deze app');
+      const nw=d.hist.filter(h=>h?.id&&!hist.some(x=>x.id===h.id));
+      ask('Back-up terugzetten?',`${nw.length} ${nw.length===1?'sessie wordt':'sessies worden'} toegevoegd en je programma, video's en notities worden vervangen door die uit de back-up.`,'Terugzetten',()=>{
+        if(d.prog?.days){prog={custom:[],...d.prog};ensure(prog);saveProg()}
+        for(const h of nw){hist.push(h);put('sessions/'+h.id,h)}hist.sort((a,b)=>b.ts-a.ts);ls.set('gym.hist',hist);
+        for(const k in d.last||{}){const v=d.last[k];if(v?.ex&&(!last[k]||(v.ts||0)>(last[k].ts||0))){last[k]=v;put('last/'+k,v)}}ls.set('gym.last',last);
+        render();toast('Back-up teruggezet: '+nw.length+(nw.length===1?' sessie':' sessies')+' toegevoegd');});
+    };
+  });
+}
 function saveSession(){
-  const done=active.items.filter(i=>i.log&&i.log.length);
-  if(!done.length){toast('Vul eerst bij minstens een oefening je input in');return}
-  const ts=Date.now(),rec={id:'s'+ts,ts,day:active.day,name:sname(active),items:done.map(i=>({ex:i.ex,n:ex(i.ex).n,m:ex(i.ex).m,sets:i.log}))};
+  active.items.forEach(syncLog);const done=active.items.filter(i=>i.log&&i.log.length);
+  if(!done.length){toast('Vink eerst minstens een set af');return}
+  const ts=Date.now(),rec={id:'s'+ts,ts,day:active.day,name:sname(active),dur:durOf(active,ts),items:done.map(i=>({ex:i.ex,n:ex(i.ex).n,m:ex(i.ex).m,sets:i.log}))};
   hist.unshift(rec);ls.set('gym.hist',hist);put('sessions/'+rec.id,rec);
   done.forEach(i=>{last[i.ex]={ex:i.ex,sets:i.log,ts};put('last/'+i.ex,last[i.ex])});ls.set('gym.last',last);
   active=null;saveActive();ls.set('gym.drafts',null);stopT();go('home');
-  toast('Sessie opgeslagen. Volgende keer zie je deze gewichten als advies.');
+  toast('Sessie opgeslagen'+(rec.dur?' ('+fdur(rec.dur)+')':'')+'. Volgende keer zie je deze gewichten als advies.');
 }
 
 document.body.addEventListener('click',ev=>{
@@ -796,6 +891,7 @@ document.body.addEventListener('click',ev=>{
   if(a==='home')return go('home');
   if(a==='adel')return ask('Lopende sessie verwijderen?','Je ingevulde input van '+DAYN[active.day]+' gaat verloren. Je sjablonen blijven hetzelfde.','Verwijder',()=>{active=null;saveActive();stopT();render()});
   if(a==='hopen')return hopen(i);
+  if(a==='export')return exportSheet();
   if(a==='logout')return ask('Uitloggen?','Je gegevens blijven in je account bewaard.','Uitloggen',async()=>{await flush();await sb.auth.signOut()});
   if(a==='hist')return go('hist');
   if(a==='new')return newSession();
@@ -814,7 +910,10 @@ document.body.addEventListener('click',ev=>{
   if(a==='up'||a==='down'){const j=a==='up'?i-1:i+1;[active.items[i],active.items[j]]=[active.items[j],active.items[i]];saveActive();render();return}
   if(a==='edit'){editing=!editing;render();return}
   if(a==='more')return more(i);
-  if(a==='del'){const e=ex(active.items[i].ex);active.items.splice(i,1);saveActive();render();toast(e.n+' verwijderd');return}
+  if(a==='tick'){const it=active.items[i],r=ensureRows(it)[+t.dataset.j];r.d=!r.d;syncLog(it);
+    if(r.d){if(!active.started)active.started=Date.now();const pm=prevMax(it.ex);if(r.kg>0&&pm!=null&&r.kg>pm)toast('Nieuw record: '+String(r.kg).replace('.',',')+' kg!');startT()}
+    saveActive();render();return}
+  if(a==='del'){if(active.type==='int'&&active.items.length<2)return toast('Er moet minstens een oefening in staan');const e=ex(active.items[i].ex);active.items.splice(i,1);saveActive();render();toast(e.n+' verwijderd');return}
   if(a==='info')info(active.items[i]);
   if(a==='vid')video(active.items[i]);
   if(a==='input')input(i);
