@@ -693,7 +693,9 @@ function input(i){
     b.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
       if(t.dataset.s){const j=+t.dataset.j,f=t.dataset.s,dl=+t.dataset.d;let v=(rows[j][f]??0)+dl;if(v<0)v=0;rows[j][f]=f==='r'?Math.round(v):Math.round(v*100)/100;draw(b)}
       else if(t.dataset.rm){rows.splice(+t.dataset.rm,1);draw(b)}
-      else if(t.dataset.t){const j=+t.dataset.t;rows[j].d=!rows[j].d;draw(b)}});
+      else if(t.dataset.t){const j=+t.dataset.t;rows[j].d=!rows[j].d;draw(b);
+        if(rows[j].d){if(!active.started){active.started=Date.now();saveActive()}startT();const pm=prevMax(it.ex),kg=rows[j].kg;
+          toast(kg>0&&pm!=null&&kg>pm?'Nieuw record: '+String(kg).replace('.',',')+' kg! Rust '+rest+' s gestart':'Rust '+rest+' s gestart')}}});
     $('allSet').onclick=()=>{rows.forEach(x=>x.d=true);draw(b)};
     $('addSet').onclick=()=>{const n=clone(rows[rows.length-1]||{r:it.r,kg:a.kg});n.d=false;rows.push(n);draw(b)};
     $('clr').onclick=()=>{if(it.log){it.rows=planRows(it);syncLog(it);saveActive();render()}close()};
