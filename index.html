@@ -880,8 +880,11 @@ function noteEdit(id){
   });
 }
 // ---- lichaamsmetingen (InBody): alleen gewicht, spiermassa, score en omtrekken; de cijfers staan in je account, niet in de code ----
-const BF=[['ssm','Spiermassa','kg'],['kg','Gewicht','kg'],['score','InBody-score',''],['ra','Rechterarm','kg'],['la','Linkerarm','kg'],['tr','Romp','kg'],['rl','Rechterbeen','kg'],['ll','Linkerbeen','kg'],['wa','Bovenarm','cm'],['wc','Borst','cm'],['wb','Buik','cm'],['wl','Bovenbeen','cm']];
-const BMAIN=BF.slice(0,3),BSEG=BF.slice(3,8),BOMT=BF.slice(8);
+const BF=[['ssm','Spiermassa','kg'],['kg','Gewicht','kg'],['score','InBody-score',''],['ra','Rechterarm','kg'],['la','Linkerarm','kg'],['tr','Romp','kg'],['rl','Rechterbeen','kg'],['ll','Linkerbeen','kg'],['wa','Bovenarm','cm'],['wc','Borst','cm'],['wb','Buik','cm'],['wl','Bovenbeen','cm'],
+  ['pra','Rechterarm','%'],['pla','Linkerarm','%'],['ptr','Romp','%'],['prl','Rechterbeen','%'],['pll','Linkerbeen','%']];
+const BMAIN=BF.slice(0,3),BSEG=BF.slice(3,8),BOMT=BF.slice(8,12);
+// percentage per lichaamsdeel hoort bij de kg-waarde: 'ra' -> 'pra'
+const BPCT=k=>BF.find(x=>x[0]==='p'+k);
 // een meting mag deels leeg zijn: toon per waarde de nieuwste meting waarin die is ingevuld
 const bix=k=>Math.max(0,body.findIndex(x=>x[k]!=null));
 const bdate=ts=>new Date(ts).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'});
@@ -907,20 +910,20 @@ function renderBody(m){
   $('navL').innerHTML='';$('navT').textContent='';
   const add='<button class="big" data-a="badd" style="margin-top:16px">Meting toevoegen</button>';
   if(!body.length){m.innerHTML=`<h1>Metingen</h1><p class="sub">Spiermassa, gewicht, InBody-score en omtrekken.</p><div class="group"><p class="empty" style="padding:16px">Nog geen metingen.</p></div>${add}`;return}
-  const part=(t,fs)=>{const j=body.findIndex(x=>fs.some(([k])=>x[k]!=null));if(j<0)return '';
-    return `<p class="hd">${t} · ${esc(bdate(body[j].ts))}</p><div class="group" style="padding:0 16px">${fs.filter(([k])=>body[j][k]!=null).map(([k,n,u],i)=>`<div class="hrow"${i?'':' style="border:0"'}><span>${n}</span><span>${esc(bval(body[j][k],u))}${bdiff(k,j,u)?' ('+esc(bdiff(k,j,u))+')':''}</span></div>`).join('')}</div>`};
+  const part=(t,fs)=>{const j=body.findIndex(x=>fs.some(([k])=>x[k]!=null||x['p'+k]!=null));if(j<0)return '';
+    return `<p class="hd">${t} · ${esc(bdate(body[j].ts))}</p><div class="group" style="padding:0 16px">${fs.filter(([k])=>body[j][k]!=null||body[j]['p'+k]!=null).map(([k,n,u],i)=>`<div class="hrow"${i?'':' style="border:0"'}><span>${n}</span><span>${esc(bval(body[j][k],u))}${bdiff(k,j,u)?' ('+esc(bdiff(k,j,u))+')':''}${body[j]['p'+k]!=null?` · <b style="color:var(--ink);font-weight:600">${esc(bval(body[j]['p'+k],'').trim())}%</b>`:''}</span></div>`).join('')}</div>${fs.some(([k])=>body[j]['p'+k]!=null)?'<p class="hd" style="margin-top:8px">100% is gemiddeld voor jouw lengte en gewicht.</p>':''}`};
   m.innerHTML=`<h1 style="margin-bottom:8px">Metingen</h1>
    <p class="hd">InBody${body[bix('ssm')].ssm!=null?' · '+esc(bdate(body[bix('ssm')].ts)):''}</p>${bodyCard()}<div style="height:10px"></div>
    ${bodyChart('ssm','Spiermassa','kg')}${bodyChart('kg','Gewicht','kg')}
    ${part('Spieren per lichaamsdeel',BSEG)}${part('Omtrekken',BOMT)}
-   <p class="hd">Alle metingen</p><div class="group">${body.map((x,i)=>`<button class="rowb" data-a="bopen" data-i="${i}"><span class="lbl">${esc(bdate(x.ts))}<small>${(BMAIN.some(([k])=>x[k]!=null)?BMAIN:BF.slice(3)).filter(([k])=>x[k]!=null).map(([k,n,u])=>n+' '+esc(bval(x[k],u))).join(' · ')}</small></span><span class="chev">&#8250;</span></button>`).join('')}</div>
+   <p class="hd">Alle metingen</p><div class="group">${body.map((x,i)=>`<button class="rowb" data-a="bopen" data-i="${i}"><span class="lbl">${esc(bdate(x.ts))}<small>${(BMAIN.some(([k])=>x[k]!=null)?BMAIN:BF.slice(3,12)).filter(([k])=>x[k]!=null).map(([k,n,u])=>n+' '+esc(bval(x[k],u))).join(' · ')}</small></span><span class="chev">&#8250;</span></button>`).join('')}</div>
    ${add}`;
 }
 function bodyEdit(cur){
   const f=([k,n,u])=>`<div><label for="b-${k}">${n}${u?' ('+u+')':''}</label><input class="txt" id="b-${k}" inputmode="decimal" value="${cur?.[k]==null?'':esc(String(cur[k]).replace('.',','))}"></div>`;
   sheet(cur?'Meting wijzigen':'Meting toevoegen',`<div class="fld"><label for="b-date">Datum</label><input class="txt" id="b-date" type="date" max="${today()}" value="${cur?cur.id.slice(1):today()}"></div>
    <div class="std">${BMAIN.map(f).join('')}</div>
-   <p class="hd">Spieren per lichaamsdeel (mag leeg blijven)</p><div class="std" style="grid-template-columns:repeat(2,minmax(0,1fr))">${BSEG.map(f).join('')}</div>
+   <p class="hd">Spieren per lichaamsdeel (mag leeg blijven)</p><div class="std" style="grid-template-columns:repeat(2,minmax(0,1fr))">${BSEG.flatMap(x=>[x,BPCT(x[0])]).map(f).join('')}</div>
    <p class="hd">Omtrekken (mag leeg blijven)</p><div class="std" style="grid-template-columns:repeat(2,minmax(0,1fr))">${BOMT.map(f).join('')}</div>
    <p class="err" id="bErr" role="alert"></p>
    <div class="row2"><button class="big tint" id="bNo"${cur?' style="color:var(--red)"':''}>${cur?'Verwijder':'Annuleer'}</button><button class="big" id="bOk">Bewaar</button></div>`,()=>{
