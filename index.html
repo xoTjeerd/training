@@ -529,7 +529,7 @@ const VIDS={'incline-bb':'https://www.youtube.com/shorts/2jwqJh21H0Y',
  'leg-ext':'https://www.youtube.com/shorts/d3d2yz7V26c',
  'hack':'https://www.youtube.com/shorts/cFGgMO-ENiQ',
  'db-rdl':'https://www.youtube.com/shorts/hu3jRvTc_po',
- 'cable-crunch':'https://www.youtube.com/shorts/K2m0jj6RfYg'};
+ 'cable-crunch':'https://www.youtube.com/shorts/CDO29I7PCoc'};
 const okVid=u=>/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(u||'');
 const myVid=e=>{const pv=prog.vids||{};return e.id in pv?pv[e.id]:VIDS[e.id]};
 const vidUrl=e=>okVid(myVid(e))?myVid(e):'https://www.youtube.com/results?search_query='+encodeURIComponent(e.n+' exercise form');
