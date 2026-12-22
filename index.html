@@ -597,6 +597,7 @@ function render(){
    <p class="hd">Afgeronde sessies</p>
    <div class="group">${hist.length?hist.map((h,k)=>`<button class="rowb" data-a="hopen" data-i="${k}"><span class="lbl">${esc(sname(h))}<small>${esc(DAYN[h.day]||h.day)} · ${h.items.length} ${h.items.length===1?'oefening':'oefeningen'}${h.dur?' · '+fdur(h.dur):''}</small></span><span class="chev">&#8250;</span></button>`).join('')
      :'<p class="empty" style="padding:16px">Nog geen afgeronde sessies.</p>'}</div>
+   ${user?`<p class="hd">Rusttimer</p><div class="group"><button class="rowb" data-a="push"><span class="lbl">Melding bij einde rust<small>${pushOn()?'Staat aan, ook als je telefoon vergrendeld is':'Staat uit'}</small></span><span class="chev">&#8250;</span></button></div>`:''}
    <p class="note"><button class="nb" style="display:inline-flex;min-height:44px" data-a="export">Exporteren en back-up</button></p>
    <p class="note" id="syncNote">${esc(noteText())}</p>
    ${user?'<p class="note"><button class="nb" style="display:inline-flex;min-height:44px" data-a="logout">Uitloggen</button></p>':''}`;
@@ -641,7 +642,45 @@ let rl=null;
 const rlOn=()=>{try{if(!rl&&!document.hidden)navigator.wakeLock?.request('screen').then(w=>{if(!tEnd)return w.release();rl=w;w.addEventListener('release',()=>{if(rl===w)rl=null})}).catch(()=>{})}catch{}};
 const rlOff=()=>{const w=rl;rl=null;try{w?.release()?.catch?.(()=>{})}catch{}};
 // de eindtijd staat op het apparaat, zodat de timer blijft kloppen als iOS de app in de achtergrond afsluit
-const setEnd=v=>{tEnd=v;ls.set('gym.tend',v||null)};
+const setEnd=v=>{const was=tEnd;tEnd=v;ls.set('gym.tend',v||null);if(v)pushRest('start',v-Date.now());else if(was)pushRest('stop')};
+// ---- pushmelding: de server (Supabase-functie "rust") telt mee en stuurt een melding, ook als de app dicht is ----
+const canPush='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const pushOn=()=>canPush&&Notification.permission==='granted'&&!!ls.get('gym.push',null);
+async function rustApi(body){
+  const {data}=await sb.auth.getSession(),t=data.session?.access_token;if(!t)throw new Error('niet ingelogd');
+  const r=await fetch(cfg.url+'/functions/v1/rust',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',apikey:cfg.key,Authorization:'Bearer '+t},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error('server '+r.status);return r.json();
+}
+// op volgorde versturen, zodat een snelle stop nooit voor zijn eigen start aankomt
+let pushQ=Promise.resolve();
+function pushRest(op,ms){if(!sb||!user||!pushOn())return;const t0=Date.now();
+  pushQ=pushQ.then(()=>{const left=ms-(Date.now()-t0);if(op==='start'&&left<=0)return;return rustApi(op==='start'?{op,ms:Math.round(left)}:{op})}).catch(e=>console.warn('push',e))}
+const unb64=v=>Uint8Array.from(atob(v.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function pushSub(){
+  const reg=await navigator.serviceWorker.ready,{key}=await rustApi({op:'key'});
+  let sub=await reg.pushManager.getSubscription();
+  if(sub&&ls.get('gym.push',null)?.key!==key){await sub.unsubscribe();sub=null}
+  sub=sub||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64(key)});
+  await rustApi({op:'sub',sub:sub.toJSON()});ls.set('gym.push',{key,ep:sub.endpoint,ts:Date.now()});
+}
+// bij openen: abonnement controleren (hooguit een keer per dag) en oude meldingen opruimen
+async function pushCheck(){try{if(!user||!pushOn())return;const p=ls.get('gym.push',null),reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+  if(!sub||sub.endpoint!==p.ep||Date.now()-p.ts>864e5)await pushSub()}catch(e){console.warn('push',e)}}
+const clearNotes=()=>{if(canPush)navigator.serviceWorker.getRegistration().then(r=>r?.getNotifications?.()).then(l=>l?.forEach(n=>n.close())).catch(()=>{})};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)clearNotes()});
+function pushSheet(){
+  const on=pushOn(),home=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const why=!canPush?(isIOS&&!home?'Zet de app eerst op je beginscherm: open hem in Safari, tik op Deel en dan op Zet op beginscherm. Open hem daarna vanaf je beginscherm.':'Dit apparaat ondersteunt geen meldingen voor webapps.')
+    :Notification.permission==='denied'?'Meldingen staan uit voor deze app. Zet ze aan bij Instellingen, Meldingen, Training.':'';
+  sheet('Melding bij einde rust',`<p class="meta" style="margin:0">${esc(why||'Je krijgt een melding als je rust voorbij is, ook als de app dicht is of je telefoon vergrendeld. Dit werkt alleen met internet.')}</p><p class="err" id="pErr" role="alert"></p>
+   ${why?'':on?'<div class="row2"><button class="big tint" id="pOff" style="color:var(--red)">Uitzetten</button><button class="big" id="pTest">Test (10 s)</button></div>':'<button class="big" id="pOn">Meldingen aanzetten</button>'}`,()=>{
+    const run=(id,busy,fn)=>{const b=$(id);if(b)b.onclick=async()=>{const t=b.textContent;b.disabled=true;b.textContent=busy;$('pErr').textContent='';try{await fn()}catch(e){console.warn('push',e);if($('pErr'))$('pErr').textContent='Dat lukte niet ('+(e?.message||e)+'). Probeer het nog eens.'}if(b.isConnected){b.disabled=false;b.textContent=t}}};
+    run('pOn','Bezig...',async()=>{const r=await Notification.requestPermission();if(r!=='granted')return pushSheet();await pushSub();render();pushSheet();toast('Meldingen staan aan')});
+    run('pOff','Bezig...',async()=>{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await rustApi({op:'unsub',endpoint:sub.endpoint});await sub.unsubscribe()}ls.set('gym.push',null);render();close();toast('Meldingen staan uit')});
+    run('pTest','Bezig...',async()=>{await rustApi({op:'start',ms:10000});toast('Vergrendel nu je telefoon. Over 10 seconden komt de melding.')});
+  });
+}
 function startT(){acOn();setEnd(Date.now()+rest*1000);rlOn();clearInterval(tInt);tInt=setInterval(tick,250);drawTimer()}
 function stopT(){setEnd(0);clearInterval(tInt);tInt=null;rlOff();acOff();drawTimer()}
 $('tbi').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
@@ -1055,6 +1094,7 @@ document.body.addEventListener('click',ev=>{
   if(a==='adel')return ask('Lopende sessie verwijderen?','Je ingevulde input van '+DAYN[active.day]+' gaat verloren. Je sjablonen blijven hetzelfde.','Verwijder',()=>{active=null;saveActive();stopT();render()});
   if(a==='hopen')return hopen(i);
   if(a==='export')return exportSheet();
+  if(a==='push')return pushSheet();
   if(a==='body')return go('body');
   if(a==='badd')return bodyEdit();
   if(a==='bopen')return bodyEdit(body[i]);
@@ -1125,10 +1165,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)pull
 if(sb){
   sb.auth.onAuthStateChange((ev,session)=>{
     const was=user?.id;user=session?.user||null;
-    if(user&&user.id!==was){render();pull()}
+    if(user&&user.id!==was){render();pull();pushCheck()}
     if(!user&&was){ls.set('gym.pending',{});pending={};render()}
   });
-  sb.auth.getSession().then(({data})=>{user=data.session?.user||null;render();if(user)pull()});
+  sb.auth.getSession().then(({data})=>{user=data.session?.user||null;render();if(user){pull();pushCheck()}});
 }else render();
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));
