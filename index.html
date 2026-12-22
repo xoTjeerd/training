@@ -72,6 +72,9 @@ main.s{padding-bottom:110px}
 .pr b{display:block;font-size:22px;font-weight:700}
 .pr small{color:var(--mute);font-size:13px}
 .lrow .rowb{flex:1}
+.bm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;text-align:left;background:var(--card);border-radius:12px;padding:12px 16px}
+.bm small{display:block;color:var(--mute);font-size:13px}
+.bm b{display:block;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .xs{width:44px;height:44px;flex:none;margin-right:6px;border-radius:50%;color:var(--mute);font-size:14px}
 .xs:hover{color:var(--red)}
 .chev{color:var(--mute);font-size:22px;line-height:1}
@@ -147,6 +150,13 @@ h3{font-size:20px;line-height:1.2;font-weight:600;margin:6px 0 4px}
 .hrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:.5px solid var(--sep);font-size:15px}
 .hrow span:last-child{color:var(--mute);text-align:right}
 .empty{text-align:center;color:var(--mute);padding:48px 16px}
+/* menu onderin */
+#mn{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--mat);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom);display:none}
+#mn.on{display:block}
+#mn .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#mn button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;font-size:12px;font-weight:600;color:var(--mute)}
+#mn button[aria-current]{color:var(--blue)}
+#mn svg{width:24px;height:24px}
 /* timer */
 #tb{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--mat);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding:10px 0 max(12px,env(safe-area-inset-bottom));display:none}
 #tb.on{display:block}
@@ -198,6 +208,7 @@ summary{cursor:pointer;font-weight:500;color:var(--blue)}
 <body>
 <nav><div class="wrap"><span id="navL" style="min-width:88px"></span><span class="t" id="navT"></span><span id="navR" style="min-width:88px;display:flex;justify-content:flex-end"></span></div></nav>
 <main id="mainW"><div class="wrap" id="main"></div></main>
+<div id="mn" role="navigation" aria-label="Menu"><div class="wrap"><button data-a="home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>Trainingen</button><button data-a="body" data-v="body"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M5 15l5-5 4 3 6-7"/></svg>Metingen</button></div></div>
 <div id="tb"><div class="wrap" id="tbi"></div></div>
 <div id="ov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="grab"></div><div class="sh"><h4 id="shT"></h4><button class="x" id="shX" aria-label="Sluiten">&#x2715;</button></div><div id="shB"></div></div></div>
 <div id="pl" role="dialog" aria-modal="true" aria-label="Intervalklok">
@@ -395,6 +406,7 @@ function migrate(p){
 const defProg=()=>({v:PV,days:Object.fromEntries(Object.entries(DEF).map(([d,a])=>[d,{items:a.map(id=>{const e=LIB.find(x=>x.id===id),x=DEFV[d][id]||[e.s,e.r,e.kg];return{ex:id,s:x[0],r:x[1],kg:x[2]}})}])),custom:[]});
 let last=ls.get('gym.last',{});
 let hist=ls.get('gym.hist',[]);
+let body=ls.get('gym.body',[]);
 let active=ls.get('gym.active',null);
 let prog=ls.get('gym.prog',null)||defProg();
 const migLocal=[migrate(prog),ensure(prog)].some(Boolean);
@@ -538,10 +550,12 @@ function erow(it,i,n){const e=ex(it.ex);
   return `<div class="erow"><button class="minus" data-a="del" data-i="${i}" aria-label="Verwijder ${esc(e.n)}">&#8722;</button><span class="lbl" style="--c:${MG[e.m]||'#8e8e93'}">${esc(e.n)}<small>${esc(e.m)}</small></span>
    <button class="ud" data-a="up" data-i="${i}" ${i?'':'disabled'} aria-label="Omhoog">&#9650;</button><button class="ud" data-a="down" data-i="${i}" ${i<n-1?'':'disabled'} aria-label="Omlaag">&#9660;</button></div>`}
 
+function drawMenu(on){$('mn').classList.toggle('on',on);$('mn').querySelectorAll('button').forEach(b=>{if(b.dataset.v===(view==='body'?'body':'home'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
 function render(){
   if(sbOn&&!user)return renderLogin();
-  const m=$('main');$('navR').innerHTML='';$('mainW').className=view==='session'?'s':'';
+  const m=$('main');$('navR').innerHTML='';$('mainW').className='s';drawMenu(view!=='session');
   $('tb').classList.toggle('on',view==='session');
+  if(view==='body')return renderBody(m);
   if(view==='hist'){
     $('navL').innerHTML=back;$('navT').textContent='Geschiedenis';
     m.innerHTML=`<h1>Geschiedenis</h1><p class="sub">${hist.length} ${hist.length===1?'sessie':'sessies'}</p>`+(hist.length?hist.map((h,k)=>`<article class="card"><div class="top"><span class="cap">${esc(DAYN[h.day]||h.day)}</span><div class="mv"><button class="btn red" style="width:auto;border-radius:10px;min-height:36px;padding:0 12px" data-a="hdel" data-i="${k}">Verwijder</button></div></div>
@@ -581,6 +595,7 @@ function render(){
    ${user?'<p class="note"><button class="nb" style="display:inline-flex;min-height:44px" data-a="logout">Uitloggen</button></p>':''}`;
 }
 function renderLogin(){
+  drawMenu(false);
   $('navL').innerHTML='';$('navT').textContent='';$('navR').innerHTML='';$('tb').classList.remove('on');$('mainW').className='';
   $('main').innerHTML=`<h1>Gym training</h1><p class="sub">Log in om je trainingen op al je apparaten te zien.</p>
    <form id="lf" class="group" style="padding:16px;display:grid;gap:12px">
@@ -864,6 +879,59 @@ function noteEdit(id){
     $('ndel').onclick=()=>{if(cur){prog.notes={...(prog.notes||{})};delete prog.notes[id];saveProg();render()}close()};
   });
 }
+// ---- lichaamsmetingen (InBody): alleen gewicht, spiermassa, score en omtrekken; de cijfers staan in je account, niet in de code ----
+const BF=[['ssm','Spiermassa','kg'],['kg','Gewicht','kg'],['score','InBody-score',''],['ra','Rechterarm','kg'],['la','Linkerarm','kg'],['tr','Romp','kg'],['rl','Rechterbeen','kg'],['ll','Linkerbeen','kg'],['wa','Bovenarm','cm'],['wc','Borst','cm'],['wb','Buik','cm'],['wl','Bovenbeen','cm']];
+const BMAIN=BF.slice(0,3),BSEG=BF.slice(3,8),BOMT=BF.slice(8);
+// een meting mag deels leeg zijn: toon per waarde de nieuwste meting waarin die is ingevuld
+const bix=k=>Math.max(0,body.findIndex(x=>x[k]!=null));
+const bdate=ts=>new Date(ts).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'});
+const bval=(v,u)=>v==null?'–':String(v).replace('.',',')+(u?' '+u:'');
+// verschil met de vorige meting waarin deze waarde is ingevuld
+const bdiff=(k,i,u)=>{const v=body[i]?.[k],o=v==null?null:body.slice(i+1).find(x=>x[k]!=null);if(!o)return '';const d=Math.round((v-o[k])*100)/100;return (d>0?'+':d<0?'−':'±')+String(Math.abs(d)).replace('.',',')+(u?' '+u:'')};
+function cleanBody(x){
+  const m=/^b(\d{4})-(\d\d)-(\d\d)$/.exec(x?.id||'');if(!m)return null;
+  const o={id:x.id,ts:new Date(+m[1],+m[2]-1,+m[3],12).getTime()};
+  for(const [k] of BF){const v=x[k]==null?null:num(x[k]);if(v!=null&&v>0&&v<400)o[k]=v}
+  return BF.some(([k])=>o[k]!=null)?o:null;
+}
+function putBody(o){body=[o,...body.filter(x=>x.id!==o.id)].sort((a,b)=>b.ts-a.ts);ls.set('gym.body',body);put('body/'+o.id,o)}
+const bodyCard=()=>`<div class="bm">${BMAIN.map(([k,n,u])=>`<span><small>${n}</small><b>${esc(bval(body[bix(k)][k],u))}</b><small>${esc(bdiff(k,bix(k),u))||'&nbsp;'}</small></span>`).join('')}</div>`;
+function bodyChart(k,n,u){
+  const p=body.filter(x=>x[k]!=null).slice(0,12).reverse();if(p.length<2)return '';
+  const v=p.map(x=>x[k]),lo=Math.min(...v),hi=Math.max(...v),t0=p[0].ts,t1=p[p.length-1].ts,W=300,H=80,P=10;
+  const xy=p.map(x=>[P+(x.ts-t0)/(t1-t0)*(W-2*P),hi===lo?H/2:H-P-(x[k]-lo)/(hi-lo)*(H-2*P)]);
+  return `<div class="group" style="padding:10px 12px;margin-bottom:10px"><div class="cap">${n}</div><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Verloop ${n}"><polyline points="${xy.map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${xy.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.5" fill="var(--blue)"/>`).join('')}</svg>
+   <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>${esc(bdate(t0))} · ${esc(bval(v[0],u))}</span><span>${esc(bdate(t1))} · ${esc(bval(v[v.length-1],u))}</span></div></div>`;
+}
+function renderBody(m){
+  $('navL').innerHTML='';$('navT').textContent='';
+  const add='<button class="big" data-a="badd" style="margin-top:16px">Meting toevoegen</button>';
+  if(!body.length){m.innerHTML=`<h1>Metingen</h1><p class="sub">Spiermassa, gewicht, InBody-score en omtrekken.</p><div class="group"><p class="empty" style="padding:16px">Nog geen metingen.</p></div>${add}`;return}
+  const part=(t,fs)=>{const j=body.findIndex(x=>fs.some(([k])=>x[k]!=null));if(j<0)return '';
+    return `<p class="hd">${t} · ${esc(bdate(body[j].ts))}</p><div class="group" style="padding:0 16px">${fs.filter(([k])=>body[j][k]!=null).map(([k,n,u],i)=>`<div class="hrow"${i?'':' style="border:0"'}><span>${n}</span><span>${esc(bval(body[j][k],u))}${bdiff(k,j,u)?' ('+esc(bdiff(k,j,u))+')':''}</span></div>`).join('')}</div>`};
+  m.innerHTML=`<h1 style="margin-bottom:8px">Metingen</h1>
+   <p class="hd">InBody${body[bix('ssm')].ssm!=null?' · '+esc(bdate(body[bix('ssm')].ts)):''}</p>${bodyCard()}<div style="height:10px"></div>
+   ${bodyChart('ssm','Spiermassa','kg')}${bodyChart('kg','Gewicht','kg')}
+   ${part('Spieren per lichaamsdeel',BSEG)}${part('Omtrekken',BOMT)}
+   <p class="hd">Alle metingen</p><div class="group">${body.map((x,i)=>`<button class="rowb" data-a="bopen" data-i="${i}"><span class="lbl">${esc(bdate(x.ts))}<small>${(BMAIN.some(([k])=>x[k]!=null)?BMAIN:BF.slice(3)).filter(([k])=>x[k]!=null).map(([k,n,u])=>n+' '+esc(bval(x[k],u))).join(' · ')}</small></span><span class="chev">&#8250;</span></button>`).join('')}</div>
+   ${add}`;
+}
+function bodyEdit(cur){
+  const f=([k,n,u])=>`<div><label for="b-${k}">${n}${u?' ('+u+')':''}</label><input class="txt" id="b-${k}" inputmode="decimal" value="${cur?.[k]==null?'':esc(String(cur[k]).replace('.',','))}"></div>`;
+  sheet(cur?'Meting wijzigen':'Meting toevoegen',`<div class="fld"><label for="b-date">Datum</label><input class="txt" id="b-date" type="date" max="${today()}" value="${cur?cur.id.slice(1):today()}"></div>
+   <div class="std">${BMAIN.map(f).join('')}</div>
+   <p class="hd">Spieren per lichaamsdeel (mag leeg blijven)</p><div class="std" style="grid-template-columns:repeat(2,minmax(0,1fr))">${BSEG.map(f).join('')}</div>
+   <p class="hd">Omtrekken (mag leeg blijven)</p><div class="std" style="grid-template-columns:repeat(2,minmax(0,1fr))">${BOMT.map(f).join('')}</div>
+   <p class="err" id="bErr" role="alert"></p>
+   <div class="row2"><button class="big tint" id="bNo"${cur?' style="color:var(--red)"':''}>${cur?'Verwijder':'Annuleer'}</button><button class="big" id="bOk">Bewaar</button></div>`,()=>{
+    $('bNo').onclick=()=>{if(!cur)return close();ask('Meting verwijderen?','De meting van '+bdate(cur.ts)+' verdwijnt.','Verwijder',()=>{body=body.filter(x=>x.id!==cur.id);ls.set('gym.body',body);del('body/'+cur.id);render()})};
+    $('bOk').onclick=()=>{const raw={id:'b'+$('b-date').value};for(const [k] of BF)raw[k]=$('b-'+k).value.trim()||null;
+      const o=cleanBody(raw);if(!o){$('bErr').textContent='Vul een datum en minstens een waarde in.';return}
+      if((!cur||cur.id!==o.id)&&body.some(x=>x.id===o.id)){$('bErr').textContent='Er is al een meting op deze datum.';return}
+      if(cur&&cur.id!==o.id){body=body.filter(x=>x.id!==cur.id);del('body/'+cur.id)}
+      putBody(o);close();render();toast('Meting bewaard')};
+  });
+}
 // ---- export en back-up ----
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 async function saveFile(name,text,type){
@@ -882,18 +950,22 @@ function exportSheet(){
   sheet('Exporteren en back-up',`<p class="meta" style="margin:0 0 12px">${hist.length} afgeronde ${hist.length===1?'sessie':'sessies'}. Op je iPhone kies je daarna bijvoorbeeld Bewaar in Bestanden of Mail.</p>
    <div class="menu">
     <button class="rowb" id="xcsv"><span class="lbl">Trainingen als CSV<small>Opent in Excel of Numbers, een regel per set</small></span><span class="chev">&#8250;</span></button>
-    <button class="rowb" id="xjson"><span class="lbl">Volledige back-up<small>Programma, video's, notities en alle sessies (JSON)</small></span><span class="chev">&#8250;</span></button>
+    <button class="rowb" id="xjson"><span class="lbl">Volledige back-up<small>Programma, video's, notities, metingen en alle sessies (JSON)</small></span><span class="chev">&#8250;</span></button>
    </div>
    <p class="hd">Terugzetten</p>
    <div class="menu"><label class="rowb" for="ximp" style="cursor:pointer"><span class="lbl">Back-up terugzetten<small>Voegt sessies uit een back-up toe en zet het programma terug</small></span><span class="chev">&#8250;</span></label></div>
    <input type="file" id="ximp" accept=".json,application/json" style="display:none">`,()=>{
     $('xcsv').onclick=()=>saveFile('trainingen-'+today()+'.csv',csvText(),'text/csv');
-    $('xjson').onclick=()=>saveFile('training-backup-'+today()+'.json',JSON.stringify({app:'gym-training',v:1,exported:new Date().toISOString(),prog,hist,last},null,1),'application/json');
+    $('xjson').onclick=()=>saveFile('training-backup-'+today()+'.json',JSON.stringify({app:'gym-training',v:1,exported:new Date().toISOString(),prog,hist,last,body},null,1),'application/json');
     $('ximp').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;let d;try{d=JSON.parse(await f.text())}catch{return toast('Dit bestand kan ik niet lezen')}
       if(d?.app!=='gym-training'||!Array.isArray(d.hist))return toast('Dit is geen back-up van deze app');
+      const nb=(Array.isArray(d.body)?d.body:[]).map(cleanBody).filter(o=>o&&!body.some(x=>x.id===o.id)),mt=n=>n+(n===1?' meting':' metingen');
+      // bestand met alleen metingen: programma en sessies blijven ongemoeid
+      if(!d.prog&&!d.hist.length){if(!nb.length)return toast('Geen nieuwe metingen in dit bestand');nb.forEach(putBody);close();render();return toast(mt(nb.length)+' toegevoegd')}
       const nw=d.hist.filter(h=>h?.id&&!hist.some(x=>x.id===h.id));
-      ask('Back-up terugzetten?',`${nw.length} ${nw.length===1?'sessie wordt':'sessies worden'} toegevoegd en je programma, video's en notities worden vervangen door die uit de back-up.`,'Terugzetten',()=>{
+      ask('Back-up terugzetten?',`${nw.length} ${nw.length===1?'sessie wordt':'sessies worden'} toegevoegd${nb.length?', net als '+mt(nb.length):''} en je programma, video's en notities worden vervangen door die uit de back-up.`,'Terugzetten',()=>{
         if(d.prog?.days){prog={custom:[],...d.prog};ensure(prog);saveProg()}
+        nb.forEach(putBody);
         for(const h of nw){hist.push(h);put('sessions/'+h.id,h)}hist.sort((a,b)=>b.ts-a.ts);ls.set('gym.hist',hist);
         for(const k in d.last||{}){const v=d.last[k];if(v?.ex&&(!last[k]||(v.ts||0)>(last[k].ts||0))){last[k]=v;put('last/'+k,v)}}ls.set('gym.last',last);
         render();toast('Back-up teruggezet: '+nw.length+(nw.length===1?' sessie':' sessies')+' toegevoegd');});
@@ -916,6 +988,9 @@ document.body.addEventListener('click',ev=>{
   if(a==='adel')return ask('Lopende sessie verwijderen?','Je ingevulde input van '+DAYN[active.day]+' gaat verloren. Je sjablonen blijven hetzelfde.','Verwijder',()=>{active=null;saveActive();stopT();render()});
   if(a==='hopen')return hopen(i);
   if(a==='export')return exportSheet();
+  if(a==='body')return go('body');
+  if(a==='badd')return bodyEdit();
+  if(a==='bopen')return bodyEdit(body[i]);
   if(a==='logout')return ask('Uitloggen?','Je gegevens blijven in je account bewaard.','Uitloggen',async()=>{await flush();await sb.auth.signOut()});
   if(a==='hist')return go('hist');
   if(a==='new')return newSession();
@@ -966,10 +1041,11 @@ async function pull(){
   else if(!map['state/program']&&ls.get('gym.prog',null))put('state/program',prog);
   if(!P('state/active')&&'state/active' in map){const a=map['state/active'];active=a&&a.items?a:null;ls.set('gym.active',active);if(!active&&view==='session')view='home'}
   if([migrate(prog),ensure(prog)].some(Boolean)){saveProg();saveActive()}
-  const L={},H=[];
-  for(const r of rows){if(r.k.startsWith('last/')&&r.v?.ex)L[r.v.ex]=r.v;if(r.k.startsWith('sessions/')&&r.v?.id)H.push(r.v)}
-  for(const k in pending){const v=pending[k];if(v&&!v.__del){if(k.startsWith('last/'))L[v.ex]=v;if(k.startsWith('sessions/')&&!H.some(h=>h.id===v.id))H.push(v)}}
+  const L={},H=[],B=[];
+  for(const r of rows){if(r.k.startsWith('last/')&&r.v?.ex)L[r.v.ex]=r.v;if(r.k.startsWith('sessions/')&&r.v?.id)H.push(r.v);if(r.k.startsWith('body/')&&!P(r.k)){const o=cleanBody(r.v);if(o)B.push(o)}}
+  for(const k in pending){const v=pending[k];if(v&&!v.__del){if(k.startsWith('last/'))L[v.ex]=v;if(k.startsWith('sessions/')&&!H.some(h=>h.id===v.id))H.push(v);if(k.startsWith('body/'))B.push(v)}}
   last=L;hist=H.sort((a,b)=>b.ts-a.ts);
+  body=B.sort((a,b)=>b.ts-a.ts);ls.set('gym.body',body);
   ls.set('gym.last',last);ls.set('gym.hist',hist);
   if(!ov.classList.contains('on'))render();else setSync('');
 }
