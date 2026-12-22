@@ -412,7 +412,7 @@ let prog=ls.get('gym.prog',null)||defProg();
 const migLocal=[migrate(prog),ensure(prog)].some(Boolean);
 if(!active){const od=ls.get('gym.drafts',{});const k=Object.keys(od).find(d=>od[d]?.items?.some(i=>i.log));if(k)active={day:k,items:od[k].items,ts:Date.now()};}
 let view=ls.get('gym.view','home');if(view==='session'&&!active)view='home';
-let rest=ls.get('gym.rest',90),tEnd=0,tInt=null,ac=null;
+let rest=ls.get('gym.rest',90),tEnd=ls.get('gym.tend',0)||0,tInt=null,ac=null;
 let db=null;
 
 const ex=id=>LIB.find(e=>e.id===id)||prog.custom.find(e=>e.id===id)||{id,n:id,m:'Core',s:3,r:10,kg:null,c:[]};
@@ -439,17 +439,21 @@ const toast=m=>{toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(t
 const cfg=window.GYM_CONFIG||{};
 const sbOn=!!(cfg.url&&cfg.key&&!/JOUW/.test(cfg.url+cfg.key)&&window.supabase);
 const sb=sbOn?window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true}}):null;
-let user=null,syncing=false,syncState='';
+let user=null,syncing=false,syncState='',flushP=null;
+const touched=new Set(); // sleutels die gewijzigd zijn sinds het begin van de laatste pull
 let pending=ls.get('gym.pending',{});
 const setSync=s=>{syncState=s;const n=$('syncNote');if(n)n.textContent=noteText()};
 const noteText=()=>!sbOn?'Sync is nog niet ingesteld: alles staat alleen op dit apparaat.':!user?'':
   Object.keys(pending).length?(navigator.onLine?'Bezig met synchroniseren...':'Offline. Wordt gesynchroniseerd zodra je weer verbinding hebt.'):
   'Gesynchroniseerd met '+user.email+'.';
-async function flush(){
-  if(!sb||!user||syncing)return;const keys=Object.keys(pending);if(!keys.length)return setSync('ok');
+// er loopt er altijd maar een tegelijk; wie flush() aanroept wacht op de lopende
+const flush=()=>flushP||(flushP=doFlush().finally(()=>{flushP=null}));
+async function doFlush(){
+  if(!sb||!user)return;if(!Object.keys(pending).length)return setSync('ok');
   syncing=true;
   try{
-    for(const k of keys){const v=pending[k];
+    // doorgaan tot de wachtrij leeg is, ook als er tijdens het versturen iets bijkomt
+    for(let k;(k=Object.keys(pending)[0])!==undefined;){const v=pending[k];
       const r=v&&v.__del?await sb.from('gym_kv').delete().eq('user_id',user.id).eq('k',k)
         :await sb.from('gym_kv').upsert({user_id:user.id,k,v,updated_at:new Date().toISOString()},{onConflict:'user_id,k'});
       if(r.error)throw r.error;
@@ -457,11 +461,14 @@ async function flush(){
   }catch(e){console.warn('sync',e)}
   syncing=false;setSync('');
 }
-const queue=(p,o)=>{pending[p]=o;ls.set('gym.pending',pending);setSync('');flush()};
+// de wachtrij bewaart een kopie: anders lijkt een wijziging tijdens het versturen al verstuurd en gaat die verloren
+let ft;
+const queue=(p,o)=>{pending[p]=clone(o);touched.add(p);ls.set('gym.pending',pending);setSync('');clearTimeout(ft);ft=setTimeout(flush,p==='state/active'?400:0)};
 const put=(p,o)=>queue(p,o);
 const del=p=>queue(p,{__del:true});
-let at;
-const saveActive=()=>{ls.set('gym.active',active);clearTimeout(at);at=setTimeout(()=>put('state/active',active||{none:true}),600)};
+// direct op dit apparaat en in de wachtrij; m = tijd van de laatste wijziging, zodat een oudere versie nooit wint
+const saveActive=()=>{if(active)active.m=Date.now();ls.set('gym.active',active);put('state/active',active||{none:true,m:Date.now()})};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 addEventListener('online',flush);
 setInterval(flush,30000);
 const saveProg=()=>{ls.set('gym.prog',prog);put('state/program',prog)};
@@ -624,14 +631,25 @@ function tick(){
   if(c)c.textContent=fmt(left);if(br)br.style.width=Math.min(100,left/rest*100)+'%';
   if(left<=0){stopT();beep();try{navigator.vibrate?.([200,100,200])}catch{}toast('Rust voorbij, volgende set!')}
 }
-function startT(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch{}tEnd=Date.now()+rest*1000;clearInterval(tInt);tInt=setInterval(tick,250);drawTimer()}
-function stopT(){tEnd=0;clearInterval(tInt);tInt=null;drawTimer()}
+// geluid mengt met Spotify of Apple Music in plaats van het te stoppen (iOS 16.4 en nieuwer)
+try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch{}
+let acT;
+const acOn=()=>{clearTimeout(acT);try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()?.catch?.(()=>{})}catch{}};
+const acOff=()=>{clearTimeout(acT);acT=setTimeout(()=>{if(!tEnd&&!pl)try{ac?.suspend?.()?.catch?.(()=>{})}catch{}},2000)};
+// scherm aan houden tijdens de rust, anders vergrendelt de telefoon en hoor je het signaal niet
+let rl=null;
+const rlOn=()=>{try{if(!rl&&!document.hidden)navigator.wakeLock?.request('screen').then(w=>{if(!tEnd)return w.release();rl=w;w.addEventListener('release',()=>{if(rl===w)rl=null})}).catch(()=>{})}catch{}};
+const rlOff=()=>{const w=rl;rl=null;try{w?.release()?.catch?.(()=>{})}catch{}};
+// de eindtijd staat op het apparaat, zodat de timer blijft kloppen als iOS de app in de achtergrond afsluit
+const setEnd=v=>{tEnd=v;ls.set('gym.tend',v||null)};
+function startT(){acOn();setEnd(Date.now()+rest*1000);rlOn();clearInterval(tInt);tInt=setInterval(tick,250);drawTimer()}
+function stopT(){setEnd(0);clearInterval(tInt);tInt=null;rlOff();acOff();drawTimer()}
 $('tbi').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
   if(t.dataset.r){rest=+t.dataset.r;ls.set('gym.rest',rest);drawTimer()}
   else if(t.dataset.t==='start')startT();
   else if(t.dataset.t==='stop')stopT();
-  else if(t.dataset.t==='add'){tEnd+=15000;tick()}});
-document.addEventListener('visibilitychange',()=>{if(tEnd&&!document.hidden)tick()});
+  else if(t.dataset.t==='add'){setEnd(tEnd+15000);tick()}});
+document.addEventListener('visibilitychange',()=>{if(tEnd&&!document.hidden){try{ac?.resume?.()?.catch?.(()=>{})}catch{}rlOn();tick()}});
 
 // sheet
 const ov=$('ov');
@@ -654,10 +672,42 @@ function menu(){
 }
 
 function hopen(k){
-  const h=hist[k];if(!h)return;
-  sheet(sname(h),`${h.dur?`<p class="meta" style="margin:0 0 10px">Duur ${fdur(h.dur)}</p>`:''}<div class="group">${h.items.map(x=>`<div class="rowb" style="display:block"><div style="font-weight:600">${esc(x.n)}</div><div class="mg">${esc(x.m)}</div><small>${x.sets.map((s,j)=>s.sec?`${s.sec} s`:`Set ${j+1}: ${s.r??'?'}${s.kg==null?' reps':' x '+esc(fkg(s.kg))}`).join(' · ')}</small></div>`).join('')}</div>
-   <button class="big tint" id="hdel" style="margin-top:16px;color:var(--red)">Sessie verwijderen</button>`,()=>{
-    $('hdel').onclick=()=>ask('Sessie verwijderen?','Deze sessie verdwijnt uit je afgeronde sessies.','Verwijder',()=>{const x=hist.splice(k,1)[0];ls.set('gym.hist',hist);del('sessions/'+x.id);render()});
+  const h=typeof k==='string'?hist.find(x=>x.id===k):hist[k];if(!h)return;
+  sheet(sname(h),`${h.dur?`<p class="meta" style="margin:0 0 10px">Duur ${fdur(h.dur)}</p>`:''}<p class="meta" style="margin:0 0 10px">Tik op een oefening om de sets aan te passen.</p><div class="group">${h.items.map((x,j)=>`<button class="rowb" data-h="${j}"><span class="lbl"><span style="font-weight:600">${esc(x.n)}</span><span class="mg">${esc(x.m)}</span><small>${x.sets.map((s,j)=>s.sec?`${s.sec} s`:`Set ${j+1}: ${s.r??'?'}${s.kg==null?' reps':' x '+esc(fkg(s.kg))}`).join(' · ')}</small></span><span class="chev">&#8250;</span></button>`).join('')}</div>
+   <button class="big tint" id="hdel" style="margin-top:16px;color:var(--red)">Sessie verwijderen</button>`,b=>{
+    b.addEventListener('click',ev=>{const t=ev.target.closest('[data-h]');if(t)hedit(h.id,+t.dataset.h)});
+    $('hdel').onclick=()=>ask('Sessie verwijderen?','Deze sessie verdwijnt uit je afgeronde sessies.','Verwijder',()=>{hist=hist.filter(x=>x.id!==h.id);ls.set('gym.hist',hist);del('sessions/'+h.id);render()});
+  });
+}
+// sets van een afgeronde sessie aanpassen; pas bewaard na Bewaar
+function hedit(id,n){
+  const h0=hist.find(x=>x.id===id),x0=h0?.items[n];if(!x0)return;
+  const isSec=x0.sets.some(s=>s.sec!=null);let rows=clone(x0.sets);
+  const fld=(k,j,v,lab,step)=>`<div class="lab"${k==='sec'?' style="grid-column:span 2"':''}>${lab}<div class="step"><button data-s="${k}" data-d="-${step}" data-j="${j}" aria-label="Minder ${lab}">&#8722;</button><input id="h${k}-${j}" data-f="${k}" data-j="${j}" aria-label="Set ${j+1} ${lab}" inputmode="${k==='kg'?'decimal':'numeric'}" value="${v==null?'':String(v).replace('.',',')}"><button data-s="${k}" data-d="${step}" data-j="${j}" aria-label="Meer ${lab}">+</button></div></div>`;
+  const draw=()=>{$('hs').innerHTML=rows.map((s,j)=>`<div class="set"><b style="margin-top:16px">${j+1}</b>${isSec?fld('sec',j,s.sec,'Seconden',5):fld('r',j,s.r,'Reps',1)+fld('kg',j,s.kg,'Kg',2.5)}<button class="del" data-rm="${j}" aria-label="Set ${j+1} verwijderen">&#x2715;</button></div>`).join('')};
+  sheet(x0.n,`<p class="meta" style="margin:0">${esc(sname(h0))}</p><div id="hs"></div>
+   <button class="big tint" id="hAdd" style="min-height:44px;margin-top:12px">Set toevoegen</button><p class="err" id="hErr" role="alert"></p>
+   <div class="row2"><button class="big tint" id="hNo">Annuleer</button><button class="big" id="hOk">Bewaar</button></div>`,b=>{
+    draw();
+    b.addEventListener('input',ev=>{const t=ev.target,f=t.dataset.f;if(f)rows[+t.dataset.j][f]=f==='kg'?num(t.value):(parseInt(t.value)||null)});
+    b.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
+      if(t.dataset.s){const s=rows[+t.dataset.j],f=t.dataset.s;s[f]=Math.max(0,Math.round(((s[f]??0)+ +t.dataset.d)*100)/100);draw()}
+      else if(t.dataset.rm){rows.splice(+t.dataset.rm,1);draw()}});
+    $('hAdd').onclick=()=>{rows.push(clone(rows[rows.length-1]||(isSec?{sec:30}:{r:10,kg:null})));draw()};
+    $('hNo').onclick=()=>hopen(id);
+    $('hOk').onclick=()=>{
+      const h=hist.find(x=>x.id===id),i=h?h.items[n]?.ex===x0.ex?n:h.items.findIndex(x=>x.ex===x0.ex):-1;if(i<0)return close();
+      if(rows.some(s=>!(isSec?s.sec>0:s.r>0))){$('hErr').textContent=isSec?'Vul bij elke set de seconden in.':'Vul bij elke set de reps in.';return}
+      const save=()=>{
+        if(rows.length)h.items[i].sets=clone(rows);else h.items.splice(i,1);
+        ls.set('gym.hist',hist);put('sessions/'+h.id,h);
+        // het advies rekent met de laatste keer: bijwerken als dit de nieuwste sessie met deze oefening was
+        if(!isSec){const nw=[...hist].sort((a,b)=>b.ts-a.ts).find(x=>x.type!=='int'&&(x===h||x.items.some(q=>q.ex===x0.ex))),q=nw===h?hist.filter(x=>x.type!=='int').sort((a,b)=>b.ts-a.ts).map(x=>({ts:x.ts,it:x.items.find(q=>q.ex===x0.ex)})).find(x=>x.it):null;
+          if(nw===h){if(q){last[x0.ex]={ex:x0.ex,sets:clone(q.it.sets),ts:q.ts};put('last/'+x0.ex,last[x0.ex])}else{delete last[x0.ex];del('last/'+x0.ex)}ls.set('gym.last',last)}}
+        render();hopen(id);toast('Sessie aangepast')};
+      if(rows.length)save();
+      else if(h.items.length<2)$('hErr').textContent='Dit is de enige oefening. Verwijder dan de hele sessie.';
+      else ask('Oefening weghalen?',x0.n+' verdwijnt uit deze sessie.','Weghalen',save)};
   });
 }
 function newSession(){
@@ -687,7 +737,7 @@ function video(it){
   if(!id)return info(it);
   const tall=/\/shorts\//.test(v);
   sheet(e.n,`<div class="vbox" style="${tall?'aspect-ratio:9/16;width:min(100%,calc(68vh*9/16))':'aspect-ratio:16/9;width:100%'}">
-    <iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="${esc(e.n)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+    <iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1" title="${esc(e.n)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
    <div class="row2"><a class="btn" style="display:grid;place-items:center;text-decoration:none" href="${esc(v)}" target="_blank" rel="noopener">Open in YouTube</a><button class="btn" id="vchg">Andere video</button></div>`,()=>{$('vchg').onclick=()=>info(it)});
 }
 function more(i){
@@ -709,6 +759,12 @@ function more(i){
 function input(i){
   const it=active.items[i],e=ex(it.ex),a=advice(it);
   let rows=clone(ensureRows(it));
+  const hadLog=!!it.log,wasOpen=openIdx()===i,r0=rows.map(x=>x.r);
+  // elke wijziging meteen bewaren, dus niet pas bij Bewaar of sluiten
+  const commit=()=>{it.rows=clone(rows);syncLog(it);if(it.log&&!active.started)active.started=Date.now();saveActive();keepRow()};
+  // alle sets hetzelfde nieuwe aantal reps: aanbieden als vaste standaard
+  const newStd=()=>{const r=rows[0]?.r;return r>0&&r!==it.r&&rows.every(x=>x.r===r)&&rows.some((x,j)=>x.r!==r0[j])?r:null};
+  const keepRow=()=>{const r=newStd(),k=$('keepR');if(!k)return;k.style.display=r?'flex':'none';$('keepT').textContent='Volgende keer ook '+r+' reps in '+DAYN[active.day]};
   const draw=b=>{b.querySelector('#sets').innerHTML=rows.map((s,j)=>`<div class="set"><button class="sd${s.d?' on':''}" data-t="${j}" aria-label="Set ${j+1} ${s.d?'niet meer afvinken':'afvinken'}" aria-pressed="${!!s.d}">&#10003;</button>
     <div class="lab">Reps<div class="step"><button data-s="r" data-d="-1" data-j="${j}" aria-label="Minder reps">&#8722;</button><input id="r-${j}" data-f="r" data-j="${j}" inputmode="numeric" value="${s.r??''}"><button data-s="r" data-d="1" data-j="${j}" aria-label="Meer reps">+</button></div></div>
     <div class="lab">Kg<div class="step"><button data-s="kg" data-d="-2.5" data-j="${j}" aria-label="Minder gewicht">&#8722;</button><input id="k-${j}" data-f="kg" data-j="${j}" inputmode="decimal" value="${s.kg==null?'':String(s.kg).replace('.',',')}"><button data-s="kg" data-d="2.5" data-j="${j}" aria-label="Meer gewicht">+</button></div></div>
@@ -721,24 +777,31 @@ function input(i){
     <div><label for="std-r">Reps</label><input class="txt" id="std-r" inputmode="numeric" value="${it.r}"></div>
     <div><label for="std-kg">Advies kg</label><input class="txt" id="std-kg" inputmode="decimal" value="${it.kg==null?'':String(it.kg).replace('.',',')}"></div></div>
     <p class="meta" style="font-size:13px;margin-top:6px">Geldt ook voor ${DAYN[active.day]} in je programma.</p></details>
+   <label class="chk" id="keepR" style="display:none"><input type="checkbox" id="keepC" checked> <span id="keepT"></span></label>
    <div class="row2"><button class="big tint" id="clr">${it.log?'Opnieuw':'Sluiten'}</button><button class="big" id="ok">Bewaar</button></div>`,b=>{
     draw(b);
-    b.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){rows[+t.dataset.j][t.dataset.f]=t.dataset.f==='r'?(parseInt(t.value)||null):num(t.value)}});
+    b.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){rows[+t.dataset.j][t.dataset.f]=t.dataset.f==='r'?(parseInt(t.value)||null):num(t.value);commit()}});
     b.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
-      if(t.dataset.s){const j=+t.dataset.j,f=t.dataset.s,dl=+t.dataset.d;let v=(rows[j][f]??0)+dl;if(v<0)v=0;rows[j][f]=f==='r'?Math.round(v):Math.round(v*100)/100;draw(b)}
-      else if(t.dataset.rm){rows.splice(+t.dataset.rm,1);draw(b)}
-      else if(t.dataset.t){const j=+t.dataset.t;rows[j].d=!rows[j].d;draw(b);
-        if(rows[j].d){if(!active.started){active.started=Date.now();saveActive()}startT();const pm=prevMax(it.ex),kg=rows[j].kg;
+      if(t.dataset.s){const j=+t.dataset.j,f=t.dataset.s,dl=+t.dataset.d;let v=(rows[j][f]??0)+dl;if(v<0)v=0;rows[j][f]=f==='r'?Math.round(v):Math.round(v*100)/100;draw(b);commit()}
+      else if(t.dataset.rm){rows.splice(+t.dataset.rm,1);r0.splice(+t.dataset.rm,1);draw(b);commit()}
+      else if(t.dataset.t){const j=+t.dataset.t;rows[j].d=!rows[j].d;draw(b);commit();
+        if(rows[j].d){startT();const pm=prevMax(it.ex),kg=rows[j].kg;
           toast(kg>0&&pm!=null&&kg>pm?'Nieuw record: '+String(kg).replace('.',',')+' kg! Rust '+rest+' s gestart':'Rust '+rest+' s gestart')}}});
-    $('allSet').onclick=()=>{rows.forEach(x=>x.d=true);draw(b)};
-    $('addSet').onclick=()=>{const n=clone(rows[rows.length-1]||{r:it.r,kg:a.kg});n.d=false;rows.push(n);draw(b)};
+    $('allSet').onclick=()=>{rows.forEach(x=>x.d=true);draw(b);commit()};
+    $('addSet').onclick=()=>{const n=clone(rows[rows.length-1]||{r:it.r,kg:a.kg});n.d=false;rows.push(n);r0.push(n.r);draw(b);commit()};
     // alles wat je in dit venster wijzigt blijft bewaard, ook als je het met het kruisje of de achtergrond sluit
-    $('clr').onclick=()=>{if(it.log){onClose=null;it.rows=planRows(it);syncLog(it);saveActive();render()}close()};
+    $('clr').onclick=()=>{if(hadLog){onClose=null;it.rows=planRows(it);syncLog(it);saveActive();render()}close()};
     $('ok').onclick=()=>close();
     onClose=()=>{
       const s=parseInt($('std-s').value),r=parseInt($('std-r').value),k=$('std-kg').value.trim()===''?null:num($('std-kg').value);
-      if(s>0&&r>0&&(s!==it.s||r!==it.r||k!==it.kg)){it.s=s;it.r=r;it.kg=k;const p=prog.days[active.day].items.find(x=>x.ex===it.ex);if(p){p.s=s;p.r=r;p.kg=k;saveProg()}}
-      const wasOpen=openIdx()===i;it.rows=rows.filter(x=>x.r!=null||x.kg!=null);syncLog(it);if(it.log&&!active.started)active.started=Date.now();
+      const setStd=(s,r,k)=>{it.s=s;it.r=r;it.kg=k;const p=prog.days[active.day].items.find(x=>x.ex===it.ex);if(p){p.s=s;p.r=r;p.kg=k;saveProg()}};
+      if(s>0&&r>0&&(s!==it.s||r!==it.r||k!==it.kg)){
+        // nieuwe standaard ook meteen tonen in de sets die je nog niet hebt afgevinkt
+        rows.forEach(x=>{if(!x.d){if(r!==it.r)x.r=r;if(k!==it.kg&&k!=null)x.kg=k}});
+        if(s!==it.s){while(rows.length<s)rows.push({r,kg:rows[rows.length-1]?.kg??k,d:false});while(rows.length>s&&!rows[rows.length-1].d)rows.pop()}
+        setStd(s,r,k)}
+      else if(newStd()&&$('keepC').checked)setStd(it.s,newStd(),it.kg);
+      it.rows=rows.filter(x=>x.r!=null||x.kg!=null);syncLog(it);if(it.log&&!active.started)active.started=Date.now();
       let adv=false;if(wasOpen&&full(it)){active.cur=null;const nx=openIdx();adv=nx>=0&&nx!==i}
       saveActive();setTimeout(()=>{render();if(adv)scrollToCard(openIdx())},0);
     };
@@ -802,7 +865,8 @@ function renderInt(m){
    <div class="row2"><button class="btn" data-a="istd">Zet als standaard</button><button class="btn red" data-a="cancel">Sessie stoppen</button></div>`;
 }
 let pl=null,plInt=null,wl=null;
-const ensureAC=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch{}};
+const ensureAC=acOn;
+if(tEnd){if(Date.now()-tEnd>3e5)setEnd(0);else{tInt=setInterval(tick,250);rlOn()}}
 const tone=(f,d)=>{try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.3,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d+.02)}catch{}};
 const vib=()=>{try{navigator.vibrate?.(250)}catch{}};
 function phasesOf(a){const R=a.rounds||1,n=a.items.length,ph=[{t:'prep',i:0,r:0,dur:5}];for(let r=0;r<R;r++)a.items.forEach((it,i)=>{ph.push({t:'work',i,r,dur:it.sec});const last=r===R-1&&i===n-1;if(!last)ph.push({t:'rest',i:(i+1)%n,r:i===n-1?r+1:r,dur:a.rest})});return ph}
@@ -835,7 +899,7 @@ function plTick(){
   $('plB').style.width=Math.max(0,rem/p.dur*100)+'%';
   $('plR').textContent='Nog '+mmss(Math.max(0,Math.ceil(pl.total-e)));
 }
-function closePl(){clearInterval(plInt);plInt=null;pl=null;$('pl').classList.remove('on');document.body.style.overflow='';try{wl?.release()}catch{}wl=null}
+function closePl(){clearInterval(plInt);plInt=null;pl=null;$('pl').classList.remove('on');document.body.style.overflow='';try{wl?.release()}catch{}wl=null;acOff()}
 function finishInt(){
   closePl();[0,180,360].forEach(t=>setTimeout(()=>tone(1175,.25),t));vib();
   sheet('Klaar!',`<p style="margin:0">Je hebt ${esc(DAYN[active.day])} afgerond: ${mmss(intSecs(active))} min.</p>
@@ -1029,23 +1093,27 @@ document.body.addEventListener('click',ev=>{
 });
 
 // alles uit je account ophalen (wijzigingen die nog in de wachtrij staan gaan voor)
-async function pull(){
+async function pull(n=0){
   if(!sb||!user)return;
-  await flush();
+  await flush();touched.clear();const before=Object.keys(pending);
   const rows=[];
   for(let from=0;;from+=1000){
     const {data,error}=await sb.from('gym_kv').select('k,v').eq('user_id',user.id).range(from,from+999);
     if(error){console.warn('pull',error);setSync('');return}
     rows.push(...data);if(data.length<1000)break;
   }
+  // tijdens het ophalen iets gewijzigd: deze gegevens zijn al verouderd, dus opnieuw ophalen
+  if(touched.size||before.some(k=>!(k in pending)))return n<3?pull(n+1):undefined;
   const P=k=>k in pending;
   const map=Object.fromEntries(rows.map(r=>[r.k,r.v]));
   if(map['state/program']?.days&&!P('state/program')){prog={custom:[],...map['state/program']};ls.set('gym.prog',prog)}
   else if(!map['state/program']&&ls.get('gym.prog',null))put('state/program',prog);
-  if(!P('state/active')&&'state/active' in map){const a=map['state/active'];active=a&&a.items?a:null;ls.set('gym.active',active);if(!active&&view==='session')view='home'}
+  // een lopende sessie alleen vervangen door een nieuwere versie, en nooit terwijl er een venster of de klok open staat
+  const sa=map['state/active'];
+  if(!P('state/active')&&sa&&!ov.classList.contains('on')&&!pl&&!(active?.m&&active.m>=(sa.m||0))){active=sa.items?sa:null;ls.set('gym.active',active);if(!active&&view==='session')view='home'}
   if([migrate(prog),ensure(prog)].some(Boolean)){saveProg();saveActive()}
   const L={},H=[],B=[];
-  for(const r of rows){if(r.k.startsWith('last/')&&r.v?.ex)L[r.v.ex]=r.v;if(r.k.startsWith('sessions/')&&r.v?.id)H.push(r.v);if(r.k.startsWith('body/')&&!P(r.k)){const o=cleanBody(r.v);if(o)B.push(o)}}
+  for(const r of rows){if(pending[r.k]?.__del)continue;if(r.k.startsWith('last/')&&r.v?.ex)L[r.v.ex]=r.v;if(r.k.startsWith('sessions/')&&r.v?.id)H.push(r.v);if(r.k.startsWith('body/')&&!P(r.k)){const o=cleanBody(r.v);if(o)B.push(o)}}
   for(const k in pending){const v=pending[k];if(v&&!v.__del){if(k.startsWith('last/'))L[v.ex]=v;if(k.startsWith('sessions/')&&!H.some(h=>h.id===v.id))H.push(v);if(k.startsWith('body/'))B.push(v)}}
   last=L;hist=H.sort((a,b)=>b.ts-a.ts);
   body=B.sort((a,b)=>b.ts-a.ts);ls.set('gym.body',body);
