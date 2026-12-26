@@ -153,10 +153,16 @@ h3{font-size:20px;line-height:1.2;font-weight:600;margin:6px 0 4px}
 /* menu onderin */
 #mn{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--mat);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom);display:none}
 #mn.on{display:block}
-#mn .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#mn .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #mn button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;font-size:12px;font-weight:600;color:var(--mute)}
 #mn button[aria-current]{color:var(--blue)}
 #mn svg{width:24px;height:24px}
+.xr{display:grid;grid-template-columns:minmax(0,1fr) 64px auto;align-items:center;gap:12px}
+.xr .lbl{min-width:0}
+.xr svg{width:64px;height:28px;display:block}
+.xr .xv{min-width:76px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.xr .xv b{display:block;font-weight:600}
+.xr .xv small{display:block;font-size:13px;color:var(--mute)}
 /* timer */
 #tb{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--mat);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding:10px 0 max(12px,env(safe-area-inset-bottom));display:none}
 #tb.on{display:block}
@@ -208,7 +214,7 @@ summary{cursor:pointer;font-weight:500;color:var(--blue)}
 <body>
 <nav><div class="wrap"><span id="navL" style="min-width:88px"></span><span class="t" id="navT"></span><span id="navR" style="min-width:88px;display:flex;justify-content:flex-end"></span></div></nav>
 <main id="mainW"><div class="wrap" id="main"></div></main>
-<div id="mn" role="navigation" aria-label="Menu"><div class="wrap"><button data-a="home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>Trainingen</button><button data-a="body" data-v="body"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M5 15l5-5 4 3 6-7"/></svg>Metingen</button></div></div>
+<div id="mn" role="navigation" aria-label="Menu"><div class="wrap"><button data-a="home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>Trainingen</button><button data-a="exs" data-v="exs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-5M12 20v-9M19 20V5"/></svg>Oefeningen</button><button data-a="body" data-v="body"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M5 15l5-5 4 3 6-7"/></svg>Metingen</button></div></div>
 <div id="tb"><div class="wrap" id="tbi"></div></div>
 <div id="ov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="grab"></div><div class="sh"><h4 id="shT"></h4><button class="x" id="shX" aria-label="Sluiten">&#x2715;</button></div><div id="shB"></div></div></div>
 <div id="pl" role="dialog" aria-modal="true" aria-label="Intervalklok">
@@ -557,12 +563,13 @@ function erow(it,i,n){const e=ex(it.ex);
   return `<div class="erow"><button class="minus" data-a="del" data-i="${i}" aria-label="Verwijder ${esc(e.n)}">&#8722;</button><span class="lbl" style="--c:${MG[e.m]||'#8e8e93'}">${esc(e.n)}<small>${esc(e.m)}</small></span>
    <button class="ud" data-a="up" data-i="${i}" ${i?'':'disabled'} aria-label="Omhoog">&#9650;</button><button class="ud" data-a="down" data-i="${i}" ${i<n-1?'':'disabled'} aria-label="Omlaag">&#9660;</button></div>`}
 
-function drawMenu(on){$('mn').classList.toggle('on',on);$('mn').querySelectorAll('button').forEach(b=>{if(b.dataset.v===(view==='body'?'body':'home'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
+function drawMenu(on){$('mn').classList.toggle('on',on);$('mn').querySelectorAll('button').forEach(b=>{if(b.dataset.v===(view==='body'||view==='exs'?view:'home'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
 function render(){
   if(sbOn&&!user)return renderLogin();
   const m=$('main');$('navR').innerHTML='';$('mainW').className='s';drawMenu(view!=='session');
   $('tb').classList.toggle('on',view==='session');
   if(view==='body')return renderBody(m);
+  if(view==='exs')return renderExs(m);
   if(view==='hist'){
     $('navL').innerHTML=back;$('navT').textContent='Geschiedenis';
     m.innerHTML=`<h1>Geschiedenis</h1><p class="sub">${hist.length} ${hist.length===1?'sessie':'sessies'}</p>`+(hist.length?hist.map((h,k)=>`<article class="card"><div class="top"><span class="cap">${esc(DAYN[h.day]||h.day)}</span><div class="mv"><button class="btn red" style="width:auto;border-radius:10px;min-height:36px;padding:0 12px" data-a="hdel" data-i="${k}">Verwijder</button></div></div>
@@ -955,14 +962,39 @@ function saveInt(){
   active=null;saveActive();go('home');toast('Sessie opgeslagen.');
 }
 // ---- voortgang per oefening ----
+// alle afgeronde keren per oefening, oud naar nieuw; de waarde per keer is het zwaarste gewicht (of de meeste seconden of reps)
+function exRuns(){
+  const o={};
+  for(const h of [...hist].sort((a,b)=>a.ts-b.ts))for(const x of h.items)if(x.sets?.length){const q=o[x.ex]=o[x.ex]||{id:x.ex,runs:[]};q.n=x.n;q.m=x.m;q.runs.push({ts:h.ts,sets:x.sets})}
+  for(const q of Object.values(o)){
+    const any=f=>q.runs.some(r=>r.sets.some(s=>s[f]>0)),k=q.k=any('kg')?'kg':any('sec')?'sec':'r';
+    // keren zonder ingevuld gewicht tellen niet mee in de lijn, anders lijkt het een terugval naar 0
+    q.pts=q.runs.filter(r=>r.sets.some(s=>s[k]!=null)).map(r=>({ts:r.ts,sets:r.sets,v:Math.max(...r.sets.map(s=>s[k]||0))}));
+    q.unit=k==='kg'?' kg':k==='sec'?' s':' reps';
+  }
+  return o;
+}
+let exAll=false;
+const XTOP=10;
+function renderExs(m){
+  $('navL').innerHTML='';$('navT').textContent='';
+  const a=Object.values(exRuns()).filter(q=>q.pts.length).sort((x,y)=>y.runs.length-x.runs.length||y.runs[y.runs.length-1].ts-x.runs[x.runs.length-1].ts);
+  if(!a.length){m.innerHTML='<h1>Oefeningen</h1><p class="sub">De opbouw van je gewichten.</p><div class="group"><p class="empty" style="padding:16px">Nog geen afgeronde sessies.</p></div>';return}
+  const fv=v=>String(Math.round(v*100)/100).replace('.',','),dm=ts=>new Date(ts).toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
+  const row=q=>{
+    const p=q.pts,l=p[p.length-1].v,df=Math.round((l-p[0].v)*100)/100,c=p.slice(-12).map(x=>x.v),lo=Math.min(...c),hi=Math.max(...c);
+    const xy=c.map((v,i)=>[4+i*56/(c.length-1||1),hi===lo?14:24-(v-lo)/(hi-lo)*20]),e=xy[xy.length-1];
+    return `<button class="rowb xr" data-a="xopen" data-id="${esc(q.id)}"><span class="lbl">${esc(q.n)}<small>${q.runs.length} keer · laatst ${esc(dm(q.runs[q.runs.length-1].ts))}</small></span>
+     ${c.length>1?`<svg viewBox="0 0 64 28" aria-hidden="true"><polyline points="${xy.map(z=>z.join(',')).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${e[0]}" cy="${e[1]}" r="3" fill="var(--blue)"/></svg>`:'<span></span>'}
+     <span class="xv"><b>${esc(fv(l)+q.unit)}</b><small>${p.length<2?'1e keer':df?(df>0?'+':'\u2212')+esc(fv(Math.abs(df))+q.unit):'gelijk'}</small></span></button>`};
+  m.innerHTML=`<h1>Oefeningen</h1><p class="sub">Je hoogste gewicht per keer, met het verschil sinds de eerste keer.</p>
+   <p class="hd">Meest gedaan</p><div class="group">${(exAll?a:a.slice(0,XTOP)).map(row).join('')}</div>
+   ${!exAll&&a.length>XTOP?`<button class="big tint" data-a="xall" style="margin-top:16px">Toon alle ${a.length} oefeningen</button>`:''}`;
+}
 function progress(id){
-  const e=ex(id),runs=[];
-  for(const h of hist)for(const x of h.items)if(x.ex===id&&x.sets?.length)runs.push({ts:h.ts,sets:x.sets});
-  runs.sort((a,b)=>a.ts-b.ts);
-  if(!runs.length)return sheet('Voortgang: '+e.n,'<p class="empty" style="padding:16px">Nog geen afgeronde sessies met deze oefening.</p>');
-  const useKg=runs.some(r=>r.sets.some(s=>s.kg>0)),useSec=!useKg&&runs.some(r=>r.sets.some(s=>s.sec));
-  const val=r=>useKg?Math.max(...r.sets.map(s=>s.kg||0)):useSec?Math.max(...r.sets.map(s=>s.sec||0)):Math.max(...r.sets.map(s=>s.r||0));
-  const unit=useKg?' kg':useSec?' s':' reps',f=v=>String(v).replace('.',',')+unit;
+  const q=exRuns()[id],known=allEx().find(x=>x.id===id),e={n:known?.n||q?.n||id};
+  if(!q?.pts.length)return sheet('Voortgang: '+e.n,'<p class="empty" style="padding:16px">Nog geen afgeronde sessies met deze oefening.</p>');
+  const runs=q.pts,useKg=q.k==='kg',useSec=q.k==='sec',val=r=>r.v,unit=q.unit,f=v=>String(v).replace('.',',')+unit;
   const vs=runs.map(val),best=Math.max(...vs),bi=vs.lastIndexOf(best),lastV=vs[vs.length-1];
   const pts=runs.slice(-12),pv=vs.slice(-12),lo=Math.min(...pv),hi=Math.max(...pv),W=300,H=110,P=14;
   const xy=(v,k)=>[P+(pts.length<2?(W-2*P)/2:k*(W-2*P)/(pts.length-1)),hi===lo?H/2:H-P-(v-lo)/(hi-lo)*(H-2*P)];
@@ -1096,6 +1128,9 @@ document.body.addEventListener('click',ev=>{
   if(a==='export')return exportSheet();
   if(a==='push')return pushSheet();
   if(a==='body')return go('body');
+  if(a==='exs'){exAll=false;return go('exs')}
+  if(a==='xall'){exAll=true;return render()}
+  if(a==='xopen')return progress(t.dataset.id);
   if(a==='badd')return bodyEdit();
   if(a==='bopen')return bodyEdit(body[i]);
   if(a==='logout')return ask('Uitloggen?','Je gegevens blijven in je account bewaard.','Uitloggen',async()=>{await flush();await sb.auth.signOut()});
