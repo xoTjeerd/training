@@ -371,13 +371,20 @@ LIB.push(
  E('calf-raise','Calf raise','Kuiten',3,15,null,[]),
  E('back-ext','Back extension','Onderrug',3,12,0,[])
 );
-const DAYN={d1:'Sessie 1',d2:'Sessie 2',d3:'Sessie 3',c1:'Core 5 min',c2:'Weight plate circuit'};
+const DAYN={d4:'Borst, lats & buik',d5:'Schouders, core & benen',d6:'Rug, hamstrings & buik',d1:'Sessie 1',d2:'Sessie 2',d3:'Sessie 3',c1:'Core 5 min',c2:'Weight plate circuit'};
 // intervalsjablonen: seconden werk per oefening, daartussen rust
 const INTDEF={
  c1:{type:'int',rest:15,items:[{ex:'crunch',sec:45},{ex:'lying-leg-raise',sec:45},{ex:'plank',sec:45},{ex:'bicycle',sec:45},{ex:'dead-bug',sec:45}]},
  c2:{type:'int',rest:20,items:[{ex:'plate-atw',sec:40},{ex:'plate-chop',sec:40},{ex:'plate-swing',sec:40},{ex:'plate-1leg',sec:40},{ex:'plate-twist',sec:40}]}};
+// krachtsessies sinds 28 december 2026: [oefening, sets, reps, kg, optioneel]; d1 t/m d3 staan in het archief
+const NOW3=['d4','d5','d6'],ARCH=['d1','d2','d3'],SINCE=Date.UTC(2026,11,28);
+const NEWDEF={
+ d4:[['incline-bb',3,10,90],['lat-pd-plate',3,10,110],['lateral',3,12,10],['cable-crunch',3,12,32],['hlr',3,10,0],['seated-leg-curl',2,12,42.5],['seated-curl',3,12,20],['lying-ext',3,12,12.5,1],['pallof',3,12,15,1]],
+ d5:[['db-shoulder',3,10,14],['row-plate',3,10,67.5],['db-incline-hammer',3,10,22],['ab-wheel',3,10,0],['pallof',2,12,15],['leg-press-plate',3,12,80],['rope-pd',3,12,15],['preacher',3,12,25,1],['lateral',3,12,10,1]],
+ d6:[['cable-oh-row',3,12,52],['face-pull',3,15,15],['db-bench',3,10,22],['sldl',3,10,40],['cable-crunch',3,12,32],['hkr',2,12,0],['bb-curl',3,12,25],['cable-oh-ext',3,12,14,1],['farmer',3,40,20,1]]};
+for(const d in NEWDEF)INTDEF[d]={items:NEWDEF[d].map(([ex,s,r,kg,opt])=>({ex,s,r,kg,nw:ex,...(opt?{opt:1}:{})}))};
 const isInt=d=>prog.days[d]?.type==='int';
-const kind=d=>/^d\d/.test(d)?'Krachttraining':(DAYN[d]||d);
+const kind=d=>ARCH.includes(d)?'Krachttraining':(DAYN[d]||d);
 const sname=o=>{if(o.name)return o.name;const t=new Date(o.ts||Date.now()).toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});return t.charAt(0).toUpperCase()+t.slice(1)+' - '+kind(o.day)};
 const intSecs=t=>{const R=t.rounds||1;return R*t.items.reduce((a,it)=>a+it.sec,0)+t.rest*Math.max(0,R*t.items.length-1)};
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
@@ -424,13 +431,18 @@ let db=null;
 const ex=id=>LIB.find(e=>e.id===id)||prog.custom.find(e=>e.id===id)||{id,n:id,m:'Core',s:3,r:10,kg:null,c:[]};
 const allEx=()=>[...LIB,...prog.custom];
 // advies: het (zwaarste) gewicht van vorige keer; haalde je toen bij alle sets je reps, dan +2,5 kg
-const advice=it=>{const l=last[it.ex];if(l&&l.sets?.length){const k=l.sets.map(s=>s.kg).filter(k=>k!=null);if(k.length){const kg=Math.max(...k);
+// een nieuw sjabloon begint met zijn eigen sets, reps en kg; daarna telt de vorige keer weer
+const prevOf=it=>{const l=last[it.ex];return l&&it.nw===it.ex&&l.ts<SINCE?null:l};
+const advice=it=>{const l=prevOf(it);if(l&&l.sets?.length){const k=l.sets.map(s=>s.kg).filter(k=>k!=null);if(k.length){const kg=Math.max(...k);
   const all=kg>0&&l.sets.length>=it.s&&l.sets.every(s=>(s.r||0)>=it.r);return all?{kg:kg+2.5,src:'vorige keer +2,5',up:true}:{kg,src:'vorige keer'}}}return{kg:it.kg,src:''}};
 // sets per oefening: rows=[{r,kg,d}] waarbij d=afgevinkt; log = de afgevinkte sets
-const planRows=it=>{const a=advice(it),l=last[it.ex];return(!a.up&&l?.sets?.length?l.sets.map(x=>({r:x.r,kg:x.kg})):Array.from({length:it.s},()=>({r:it.r,kg:a.kg}))).map(x=>({...x,d:false}))};
+const planRows=it=>{const a=advice(it),l=prevOf(it);return(!a.up&&l?.sets?.length?l.sets.map(x=>({r:x.r,kg:x.kg})):Array.from({length:it.s},()=>({r:it.r,kg:a.kg}))).map(x=>({...x,d:false}))};
 const ensureRows=it=>{if(!it.rows)it.rows=it.log?it.log.map(x=>({r:x.r,kg:x.kg,d:true})):planRows(it);return it.rows};
 const syncLog=it=>{const l=(it.rows||[]).filter(x=>x.d).map(x=>({r:x.r,kg:x.kg}));it.log=l.length?l:null};
 const full=it=>{const r=ensureRows(it);return r.length>0&&r.every(x=>x.d)};
+// optionele oefeningen tellen pas mee als je ze gedaan hebt
+const needN=a=>a.items.filter(i=>a.type==='int'||!i.opt||full(i)).length;
+const dayL=o=>sname(o).endsWith(DAYN[o.day]||o.day)?'':esc(DAYN[o.day]||o.day)+' · ';
 const doneN=a=>a.items.filter(i=>a.type==='int'?false:full(i)).length;
 const fset=s=>s.kg==null||+s.kg===0?(s.r??'?')+(s.kg==null?' reps':' x eigen gewicht'):(s.r??'?')+' x '+String(s.kg).replace('.',',')+' kg';
 const prevMax=id=>{let m=null;for(const h of hist)for(const x of h.items)if(x.ex===id)for(const st of x.sets)if(st.kg!=null&&(m==null||st.kg>m))m=st.kg;return m};
@@ -478,7 +490,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 addEventListener('online',flush);
 setInterval(flush,30000);
 const saveProg=()=>{ls.set('gym.prog',prog);put('state/program',prog)};
-if(migLocal){saveProg();ls.set('gym.active',active)}
+// met een account eerst ophalen (pull vult daar aan), anders overschrijft een nieuw of oud apparaat je eigen sjablonen
+if(migLocal){if(sbOn)ls.set('gym.prog',prog);else saveProg();ls.set('gym.active',active)}
 let editing=false;
 const go=v=>{view=v;editing=false;ls.set('gym.view',v);render();scrollTo({top:0})};
 
@@ -560,7 +573,7 @@ function card(it,i){
  </article>`;
 }
 function erow(it,i,n){const e=ex(it.ex);
-  return `<div class="erow"><button class="minus" data-a="del" data-i="${i}" aria-label="Verwijder ${esc(e.n)}">&#8722;</button><span class="lbl" style="--c:${MG[e.m]||'#8e8e93'}">${esc(e.n)}<small>${esc(e.m)}</small></span>
+  return `<div class="erow"><button class="minus" data-a="del" data-i="${i}" aria-label="Verwijder ${esc(e.n)}">&#8722;</button><span class="lbl" style="--c:${MG[e.m]||'#8e8e93'}">${esc(e.n)}<small>${esc(e.m)}${it.opt?' · optioneel':''}</small></span>
    <button class="ud" data-a="up" data-i="${i}" ${i?'':'disabled'} aria-label="Omhoog">&#9650;</button><button class="ud" data-a="down" data-i="${i}" ${i<n-1?'':'disabled'} aria-label="Omlaag">&#9660;</button></div>`}
 
 function drawMenu(on){$('mn').classList.toggle('on',on);$('mn').querySelectorAll('button').forEach(b=>{if(b.dataset.v===(view==='body'||view==='exs'?view:'home'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
@@ -580,13 +593,13 @@ function render(){
   }
   if(view==='session'&&active&&active.type==='int')return renderInt(m);
   if(view==='session'&&active){
-    const n=active.items.length,d=doneN(active);
-    $('navL').innerHTML=back;$('navT').textContent=kind(active.day);
+    const n=active.items.length,nd=needN(active),d=doneN(active);
+    $('navL').innerHTML=back;$('navT').textContent=/^d\d/.test(active.day)?'Krachttraining':kind(active.day);
     $('navR').innerHTML=`<button class="nb r" data-a="edit" style="font-weight:${editing?600:400}">${editing?'Klaar':'Wijzig'}</button>`;
     if(editing){m.innerHTML=`<h1 class="sn">${esc(sname(active))}</h1><p class="sub">Verplaats of verwijder oefeningen.</p><div class="group">${active.items.map((it,i)=>erow(it,i,n)).join('')}</div>
       <div class="foot"><button class="big tint" data-a="add">Oefening toevoegen</button><button class="big" data-a="edit">Klaar</button></div>`;drawTimer();return}
-    m.innerHTML=`<h1 class="sn">${esc(sname(active))}</h1><p class="sub">${DAYN[active.day]} · ${d} van ${n} oefeningen klaar${active.started?' · gestart '+new Date(active.started).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):''}</p><div class="bar"><i style="width:${n?d/n*100:0}%"></i></div>
-     ${active.items.map((it,i)=>card(it,i)).join('')}
+    m.innerHTML=`<h1 class="sn">${esc(sname(active))}</h1><p class="sub">${dayL(active)}${d} van ${nd} oefeningen klaar${active.started?' · gestart '+new Date(active.started).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):''}</p><div class="bar"><i style="width:${nd?d/nd*100:0}%"></i></div>
+     ${active.items.map((it,i)=>(it.opt&&!active.items[i-1]?.opt?'<p class="hd">Optioneel, als je tijd hebt</p>':'')+card(it,i)).join('')}
      <div class="foot">
       <button class="big tint" data-a="add">Oefening toevoegen</button>
       <button class="big" data-a="save">Sessie opslaan</button>
@@ -598,11 +611,11 @@ function render(){
   $('navL').innerHTML='';$('navT').textContent='';
   m.innerHTML=`<h1 style="margin-bottom:8px">Gym training</h1>
    <p class="hd">Lopende sessies</p>
-   <div class="group">${active?`<div class="lrow"><button class="rowb" data-a="resume"><span class="lbl">${esc(sname(active))}<small>${DAYN[active.day]} · ${active.type==='int'?mmss(intSecs(active))+' min':doneN(active)+' van '+active.items.length+' klaar'}</small></span><span class="chev">&#8250;</span></button><button class="xs" data-a="adel" aria-label="Lopende sessie verwijderen">&#x2715;</button></div>`
+   <div class="group">${active?`<div class="lrow"><button class="rowb" data-a="resume"><span class="lbl">${esc(sname(active))}<small>${dayL(active)}${active.type==='int'?mmss(intSecs(active))+' min':doneN(active)+' van '+needN(active)+' klaar'}</small></span><span class="chev">&#8250;</span></button><button class="xs" data-a="adel" aria-label="Lopende sessie verwijderen">&#x2715;</button></div>`
      :'<p class="empty" style="padding:16px">Geen lopende sessie.</p>'}</div>
    <button class="big" data-a="new" style="margin-top:16px">Nieuwe sessie</button>
    <p class="hd">Afgeronde sessies</p>
-   <div class="group">${hist.length?hist.map((h,k)=>`<button class="rowb" data-a="hopen" data-i="${k}"><span class="lbl">${esc(sname(h))}<small>${esc(DAYN[h.day]||h.day)} · ${h.items.length} ${h.items.length===1?'oefening':'oefeningen'}${h.dur?' · '+fdur(h.dur):''}</small></span><span class="chev">&#8250;</span></button>`).join('')
+   <div class="group">${hist.length?hist.map((h,k)=>`<button class="rowb" data-a="hopen" data-i="${k}"><span class="lbl">${esc(sname(h))}<small>${dayL(h)}${h.items.length} ${h.items.length===1?'oefening':'oefeningen'}${h.dur?' · '+fdur(h.dur):''}</small></span><span class="chev">&#8250;</span></button>`).join('')
      :'<p class="empty" style="padding:16px">Nog geen afgeronde sessies.</p>'}</div>
    ${user?`<p class="hd">Rusttimer</p><div class="group"><button class="rowb" data-a="push"><span class="lbl">Melding bij einde rust<small>${pushOn()?'Staat aan, ook als je telefoon vergrendeld is':'Staat uit'}</small></span><span class="chev">&#8250;</span></button></div>`:''}
    <p class="note"><button class="nb" style="display:inline-flex;min-height:44px" data-a="export">Exporteren en back-up</button></p>
@@ -756,15 +769,19 @@ function hedit(id,n){
       else ask('Oefening weghalen?',x0.n+' verdwijnt uit deze sessie.','Weghalen',save)};
   });
 }
-function newSession(){
+function newSession(arch){
   const start=d=>{const t=prog.days[d],now=Date.now();active={day:d,ts:now,name:sname({day:d,ts:now}),...(t.type==='int'?{type:'int',rest:t.rest,rounds:t.rounds||1}:{}),items:t.items.map(it=>({u:uid(),...it,log:null}))};saveActive();stopT();go('session')};
   const lh=hist.find(h=>/^d\d/.test(h.day));
-  sheet('Nieuwe sessie',`<p class="meta" style="margin:0 0 12px">Kies een sjabloon.</p><div class="menu">${Object.keys(DAYN).map((d,k)=>{const its=prog.days[d].items,gs=[...new Set(its.map(i=>ex(i.ex).m))];
+  const row=d=>{const its=prog.days[d].items,fx=its.filter(i=>!i.opt),op=its.length-fx.length,gs=[...new Set(fx.map(i=>ex(i.ex).m))];
     const isLast=lh&&lh.day===d;
-    return `${k===3?'</div><p class="hd">Intervaltraining</p><div class="menu">':''}<button class="rowb" data-d="${d}"><span class="lbl">${DAYN[d]}${isLast?`<span class="tag">Laatst gedaan · ${esc(new Date(lh.ts).toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'}))}</span>`:''}<small>${isInt(d)?`Interval · ${mmss(intSecs(prog.days[d]))} min · ${its.length} oefeningen${(prog.days[d].rounds||1)>1?' · '+prog.days[d].rounds+' rondes':''}`:`${its.length} oefeningen · ${esc(gs.join(', '))}`}</small></span><span class="chev">&#8250;</span></button>`}).join('')}</div>`,b=>{
+    return `<button class="rowb" data-d="${d}"><span class="lbl">${esc(DAYN[d])}${isLast?`<span class="tag">Laatst gedaan · ${esc(new Date(lh.ts).toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'}))}</span>`:''}<small>${isInt(d)?`Interval · ${mmss(intSecs(prog.days[d]))} min · ${its.length} oefeningen${(prog.days[d].rounds||1)>1?' · '+prog.days[d].rounds+' rondes':''}`:`${fx.length} oefeningen${op?` + ${op} optioneel`:''} · ${esc(gs.join(', '))}`}</small></span><span class="chev">&#8250;</span></button>`};
+  const menu=ds=>`<div class="menu">${ds.map(row).join('')}</div>`;
+  if(arch)sheet('Archief',`<p class="meta" style="margin:0 0 12px">Je oude sessies. Tik er een aan om hem te starten.</p>${menu(ARCH)}<button class="big tint" id="arNo" style="margin-top:16px">Terug</button>`,b=>{bind(b);$('arNo').onclick=()=>newSession()});
+  else sheet('Nieuwe sessie',`<p class="meta" style="margin:0 0 12px">Kies een sjabloon.</p>${menu(NOW3)}<p class="hd">Intervaltraining</p>${menu(['c1','c2'])}<p class="hd">Oude sessies</p><div class="menu"><button class="rowb" id="arGo"><span class="lbl">Archief<small>Sessie 1, 2 en 3</small></span><span class="chev">&#8250;</span></button></div>`,b=>{bind(b);$('arGo').onclick=()=>newSession(true)});
+  function bind(b){
     b.addEventListener('click',ev=>{const t=ev.target.closest('[data-d]');if(!t)return;const d=t.dataset.d;close();
       if(active&&(doneN(active)||active.type==='int'))ask('Lopende sessie vervangen?','Je hebt al input in je lopende sessie van '+DAYN[active.day]+'. Die gaat verloren als je een nieuwe sessie start.','Nieuwe starten',()=>start(d));
-      else start(d)})});
+      else start(d)})}
 }
 
 function info(it){
@@ -1163,7 +1180,7 @@ document.body.addEventListener('click',ev=>{
   if(a==='repl')repl(i);
   if(a==='add')picker(null,'Oefening toevoegen','',id=>{const e=ex(id);active.items.push({u:uid(),ex:id,s:e.s,r:e.r,kg:e.kg,log:null});saveActive();render();toast(e.n+' toegevoegd')});
   if(a==='save')saveSession();
-  if(a==='std')ask('Standaard voor '+DAYN[active.day]+'?','De oefeningen en volgorde van deze sessie worden je vaste sjabloon voor '+DAYN[active.day]+'.','Opslaan',()=>{prog.days[active.day].items=active.items.map(x=>({ex:x.ex,s:x.s,r:x.r,kg:x.kg}));saveProg();toast('Sjabloon bijgewerkt')});
+  if(a==='std')ask('Standaard voor '+DAYN[active.day]+'?','De oefeningen en volgorde van deze sessie worden je vaste sjabloon voor '+DAYN[active.day]+'.','Opslaan',()=>{prog.days[active.day].items=active.items.map(x=>({ex:x.ex,s:x.s,r:x.r,kg:x.kg,...(x.opt?{opt:1}:{})}));saveProg();toast('Sjabloon bijgewerkt')});
   if(a==='cancel')ask('Sessie stoppen?','Je ingevulde input in deze sessie gaat verloren. Je sjablonen blijven hetzelfde.','Stoppen',()=>{active=null;saveActive();stopT();go('home')});
 });
 
