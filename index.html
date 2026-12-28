@@ -688,18 +688,26 @@ function drawTimer(){
     b.innerHTML=`<div class="tl"><div class="seg" role="group" aria-label="Rusttijd" style="flex:1;margin:0">${RESTS.map(s=>`<button data-r="${s}" aria-pressed="${s===rest}">${s} s</button>`).join('')}</div><button class="pill on" data-t="start" style="min-height:40px;font-size:15px">Rust</button></div>`;
   }
 }
-function beep(){try{if(!ac)return;[0,.25,.5].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.2);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.21)})}catch{}}
+// einde rust: zes keer drie harde piepen (6 seconden), stopt zodra je het scherm aanraakt
+let al=null;
+const alStop=()=>{const g=al;al=null;try{g?.disconnect()}catch{}};
+function beep(n=6){try{if(!ac)return;alStop();
+  const m=al=ac.createGain(),c=ac.createDynamicsCompressor(),t0=ac.currentTime+.05,v=ac.createGain();m.gain.value=.9;v.gain.value=1.4;m.connect(c).connect(v).connect(ac.destination);
+  for(let k=0;k<n;k++)[0,.18,.36].forEach((d,j)=>{const t=t0+k+d,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=j===2?1320:990;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.8,t+.01);g.gain.setValueAtTime(.8,t+.12);g.gain.linearRampToValueAtTime(0,t+.15);o.connect(g).connect(m);o.start(t);o.stop(t+.16)});
+  setTimeout(()=>{if(al===m)alStop()},n*1000+300)}catch{}}
+addEventListener('pointerdown',alStop,true);
 function tick(){
   const left=Math.max(0,Math.ceil((tEnd-Date.now())/1000));
   const c=$('clk'),br=$('tbar');
   if(c)c.textContent=fmt(left);if(br)br.style.width=Math.min(100,left/rest*100)+'%';
-  if(left<=0){stopT();beep();try{navigator.vibrate?.([200,100,200])}catch{}toast('Rust voorbij, volgende set!')}
+  if(left<=0){const late=Date.now()-tEnd>5000;stopT();beep(late?1:6);try{navigator.vibrate?.(late?200:[400,200,400,200,400,200,400])}catch{}toast('Rust voorbij, volgende set!')}
 }
 // geluid mengt met Spotify of Apple Music in plaats van het te stoppen (iOS 16.4 en nieuwer)
 try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch{}
 let acT;
 const acOn=()=>{clearTimeout(acT);try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()?.catch?.(()=>{})}catch{}};
-const acOff=()=>{clearTimeout(acT);acT=setTimeout(()=>{if(!tEnd&&!pl)try{ac?.suspend?.()?.catch?.(()=>{})}catch{}},2000)};
+const acOff=()=>{clearTimeout(acT);acT=setTimeout(()=>{if(!tEnd&&!pl)try{ac?.suspend?.()?.catch?.(()=>{})}catch{}},8000)};
 // scherm aan houden tijdens de rust, anders vergrendelt de telefoon en hoor je het signaal niet
 let rl=null;
 const rlOn=()=>{try{if(!rl&&!document.hidden)navigator.wakeLock?.request('screen').then(w=>{if(!tEnd)return w.release();rl=w;w.addEventListener('release',()=>{if(rl===w)rl=null})}).catch(()=>{})}catch{}};
