@@ -30,7 +30,7 @@ const BASE=[
 ].map(([n,kcal,p,c,f,s,ml])=>({id:'base:'+n,n,b:'Gemiddelde waarde',kcal,p,c,f,u:ml?'ml':'g',s}));
 
 // ---- gegevens: een document per dag, eigen producten, vaste maaltijden en doelen ----
-let days=ls.get('gym.food',{}),prods=ls.get('gym.foodp',{}),meals=ls.get('gym.foodm',[]),goals=ls.get('gym.foodg',{});
+let days=ls.get('gym.food',{}),prods=ls.get('gym.foodp',{}),meals=ls.get('gym.foodm',[]),goals=ls.get('gym.foodg',{}),favs=ls.get('gym.foodf',{});
 let cur=today();
 const okDay=k=>/^\d{4}-\d\d-\d\d$/.test(k);
 const r1=v=>Math.round(v*10)/10;
@@ -53,6 +53,11 @@ function saveDay(d,items){
 }
 const addItems=(d,a)=>saveDay(d,[...itemsOf(d),...a]);
 const saveProd=p=>{prods[p.id]=p;ls.set('gym.foodp',prods);put('foodp/'+p.id,p)};
+// favoriet = kopie van het product zelf, zodat hij blijft staan als je het lang niet eet
+const saveFavs=()=>ls.set('gym.foodf',favs);
+const pidOf=(p,it)=>it?(it.pid||'eigen:'+it.n):p.id;
+const asProd=(p,id)=>({id,n:p.n,b:p.b,u:p.u,s:p.s||[],kcal:p.kcal,p:p.p,c:p.c,f:p.f});
+function setFav(p,id,on){if(on){favs[id]=asProd(p,id);put('foodf/'+id,favs[id])}else{delete favs[id];del('foodf/'+id)}saveFavs()}
 const saveMeals=()=>ls.set('gym.foodm',meals);
 
 const shift=(d,n)=>{const [y,m,q]=d.split('-').map(Number),t=new Date(y,m-1,q+n,12);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
@@ -158,16 +163,18 @@ async function lookup(code,meal){
 
 // ---- vensters ----
 const line=x=>`${show(x.kcal,'kcal')} kcal · ${show(x.p)} g eiwit per 100 ${x.u}`;
+const star='<svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/></svg>';
 const prow=(p,i,l)=>`<button class="rowb" data-${l}="${i}"><span class="lbl">${esc(p.n)}<small>${p.b?esc(p.b)+' · ':''}${line(p)}</small></span><span class="chev">&#8250;</span></button>`;
 function add(meal){
-  const rec=recent(),own=Object.values(prods).filter(p=>complete(p)&&!rec.some(r=>r.id===p.id)),local=[...rec,...own,...BASE.filter(b=>!prods[b.id]&&!rec.some(r=>r.id===b.id))];
+  const all=recent(),fav=Object.values(favs).map(p=>({...p,...prods[p.id],last:all.find(r=>r.id===p.id)?.last})).sort((a,b)=>a.n.localeCompare(b.n,'nl')),rec=all.filter(r=>!favs[r.id]);
+  const has=new Set([...fav,...rec].map(p=>p.id)),own=Object.values(prods).filter(p=>complete(p)&&!has.has(p.id)),local=[...fav,...rec,...own,...BASE.filter(b=>!prods[b.id]&&!has.has(b.id))];
   let list=[],online=[];
   const id=open('Toevoegen aan '+mealN(meal).toLowerCase(),`<button class="big" id="fScan">${ico} Barcode scannen</button>
    <form id="fSf" class="vid" style="margin-top:12px"><input class="txt" id="fQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Zoek een product" aria-label="Zoek een product"><button class="btn" style="padding:0 16px">Zoek</button></form>
    <div id="fL"></div><button class="big tint" id="fOwn" style="margin-top:16px">Zelf een product invullen</button>`,b=>{
     const draw=()=>{const q=$('fQ').value.trim().toLowerCase(),w=q.split(/\s+/);
       list=q?local.filter(p=>w.every(x=>(p.n+' '+(p.b||'')).toLowerCase().includes(x))).slice(0,12):rec.slice(0,12);
-      $('fL').innerHTML=(!q&&meals.length?`<p class="hd">Vaste maaltijden</p><div class="group">${meals.map((m,i)=>`<div class="lrow"><button class="rowb" data-fm="${i}"><span class="lbl">${esc(m.n)}<small>${show(total(m.items).kcal,'kcal')} kcal · ${show(total(m.items).p)} g eiwit</small></span></button><button class="xs" data-fx="${i}" aria-label="${esc(m.n)} verwijderen">&#x2715;</button></div>`).join('')}</div>`:'')+
+      $('fL').innerHTML=(!q&&fav.length?`<p class="hd">Favorieten</p><div class="group">${fav.map((p,i)=>prow(p,i,'ff')).join('')}</div>`:'')+(!q&&meals.length?`<p class="hd">Vaste maaltijden</p><div class="group">${meals.map((m,i)=>`<div class="lrow"><button class="rowb" data-fm="${i}"><span class="lbl">${esc(m.n)}<small>${show(total(m.items).kcal,'kcal')} kcal · ${show(total(m.items).p)} g eiwit</small></span></button><button class="xs" data-fx="${i}" aria-label="${esc(m.n)} verwijderen">&#x2715;</button></div>`).join('')}</div>`:'')+
        (list.length?`<p class="hd">${q?'Eerder gebruikt en basisproducten':'Laatst gegeten'}</p><div class="group">${list.map((p,i)=>prow(p,i,'fp')).join('')}</div>`:'')+
        (online.length?`<p class="hd">Open Food Facts</p><div class="group">${online.map((p,i)=>prow(p,i,'fo')).join('')}</div>`:'')+(q?'<p class="hd" id="fN" role="status"></p>':'')};
     draw();$('fQ').oninput=()=>{online=[];draw()};
@@ -176,16 +183,16 @@ function add(meal){
     $('fSf').onsubmit=async ev=>{ev.preventDefault();const q=$('fQ').value.trim();if(q.length<2)return;const c=cleanCode(q);if(c)return lookup(c,meal);
       $('fQ').blur();$('fN').textContent='Online zoeken...';let r,err;try{r=await search(q)}catch{err=1}
       if(id!==flow||$('fQ').value.trim()!==q)return;online=r||[];draw();$('fN').textContent=err?'Online zoeken lukte niet. Probeer het zo nog eens.':online.length?'':'Online niets gevonden. Probeer een ander woord of vul het zelf in.'};
-    b.addEventListener('click',ev=>{const t=ev.target.closest('[data-fp],[data-fo],[data-fm],[data-fx]');if(!t)return;const s=t.dataset;
-      if(s.fp)return portion(list[+s.fp],meal);if(s.fo)return portion(online[+s.fo],meal);
+    b.addEventListener('click',ev=>{const t=ev.target.closest('[data-ff],[data-fp],[data-fo],[data-fm],[data-fx]');if(!t)return;const s=t.dataset;
+      if(s.ff)return portion(fav[+s.ff],meal);if(s.fp)return portion(list[+s.fp],meal);if(s.fo)return portion(online[+s.fo],meal);
       const m=meals[+(s.fm??s.fx)];
       if(s.fx)return ask('Vaste maaltijd verwijderen?',m.n+' verdwijnt uit je lijst. Dagen waarop je hem at blijven hetzelfde.','Verwijder',()=>{meals=meals.filter(x=>x.id!==m.id);saveMeals();del('foodm/'+m.id);render()});
       addItems(cur,m.items.map(x=>({...x,id:uid(),m:meal})));close();render();toast(m.n+' toegevoegd')});
   });
 }
 function portion(p,meal,it){
-  let m=it?it.m:meal;const chips=[...(p.s||[])];if(!chips.some(x=>x[1]===100))chips.push(['100 '+p.u,100]);
-  open(p.n,`<p class="meta" style="margin:0 0 12px">${p.b?esc(p.b)+' · ':''}${line(p)}</p>${odd(p)?'<p class="fwarn">De calorieën en macro\'s passen niet goed bij elkaar. Controleer het etiket.</p>':''}
+  let m=it?it.m:meal;const fid=pidOf(p,it),chips=[...(p.s||[])];if(!chips.some(x=>x[1]===100))chips.push(['100 '+p.u,100]);
+  open(p.n,`<div class="fhd"><p class="meta">${p.b?esc(p.b)+' · ':''}${line(p)}</p><button class="ffav" id="fFav" aria-pressed="${!!favs[fid]}">${star} Favoriet</button></div>${odd(p)?'<p class="fwarn">De calorieën en macro\'s passen niet goed bij elkaar. Controleer het etiket.</p>':''}
    <div class="fld"><label for="fG">Hoeveelheid (${p.u})</label><input class="txt" id="fG" inputmode="decimal" style="background:var(--card)" value="${esc(nl(it?it.g:p.last||chips[0][1]))}"></div>
    <div class="fchips">${chips.map(([n,g])=>`<button class="pill" data-g="${g}">${esc(n)}${n.startsWith('100')?'':' ('+nl(g)+')'}</button>`).join('')}</div>
    <div class="fmac" id="fM" aria-live="polite"></div>
@@ -196,6 +203,7 @@ function portion(p,meal,it){
       b.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('on',+x.dataset.g===v));b.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m))};
     draw();$('fG').oninput=draw;$('fG').onfocus=ev=>ev.target.select();
     b.addEventListener('click',ev=>{const t=ev.target.closest('[data-g],[data-m]');if(!t)return;if(t.dataset.g)$('fG').value=nl(+t.dataset.g);else m=t.dataset.m;draw()});
+    $('fFav').onclick=()=>{const on=!favs[fid];setFav(p,fid,on);$('fFav').setAttribute('aria-pressed',on);toast(on?'Bij je favorieten gezet':'Uit je favorieten gehaald')};
     $('fEd').onclick=()=>form(p,m,'',it);
     if(it)$('fDel').onclick=()=>{saveDay(cur,itemsOf(cur).filter(x=>x.id!==it.id));close();render();toast(it.n+' verwijderd')};
     $('fOk').onclick=()=>{const v=g();if(!v)return toast('Vul een hoeveelheid in');
@@ -212,11 +220,11 @@ function form(p,meal,note,it){
    <p class="err" id="fErr" role="alert"></p><button class="big" id="fSave">Bewaar product</button>`,b=>{
     let u=p.u||'g';const du=()=>b.querySelectorAll('[data-u]').forEach(x=>{x.classList.toggle('on',x.dataset.u===u);x.setAttribute('aria-pressed',x.dataset.u===u)});du();
     $('fU').onclick=ev=>{const t=ev.target.closest('[data-u]');if(t){u=t.dataset.u;du()}};
-    $('fSave').onclick=()=>{const o={id:it?.pid||(p.id&&!String(p.id).startsWith('eigen:')?p.id:'eigen:'+uid()),n:$('fn').value.trim().slice(0,120),b:p.b&&p.b!=='Gemiddelde waarde'?p.b:'Eigen product',u,s:p.s||[]};
+    $('fSave').onclick=()=>{const o={id:it?pidOf(p,it):p.id||'eigen:'+uid(),n:$('fn').value.trim().slice(0,120),b:p.b&&p.b!=='Gemiddelde waarde'?p.b:'Eigen product',u,s:p.s||[]};
       for(const [k] of NUT)o[k]=pos($('f-'+k).value,k==='kcal'?1000:101);
       if(!complete(o))return $('fErr').textContent='Vul een naam en alle vier de waarden in. Gebruik 0 als er niets in zit.';
       if(o.p+o.c+o.f>105)return $('fErr').textContent='Eiwit, koolhydraten en vet zijn samen meer dan 100 gram. Controleer het etiket.';
-      saveProd(o);if(it){const x=cleanItem({...it,...o,id:it.id,pid:o.id,g:it.g,m:meal});saveDay(cur,itemsOf(cur).map(y=>y.id===it.id?x:y));render();return portion(x,meal,x)}
+      saveProd(o);if(favs[o.id])setFav(o,o.id,true);if(it){const x=cleanItem({...it,...o,id:it.id,pid:o.id,g:it.g,m:meal});saveDay(cur,itemsOf(cur).map(y=>y.id===it.id?x:y));render();return portion(x,meal,x)}
       portion({...o,last:p.last},meal)};
   });
 }
@@ -271,24 +279,26 @@ let seen=today();document.addEventListener('visibilitychange',()=>{const n=today
 function load(k,v,to){
   if(k.startsWith('food/')){const d=k.slice(5),items=cleanItems(v?.items);if(okDay(d)&&items.length)to.days[d]={d,items,m:v.m||0}}
   else if(k.startsWith('foodp/')){const c=v&&cleanItem({...v,pid:null});if(c)to.prods[k.slice(6)]={id:k.slice(6),n:c.n,b:c.b,u:c.u,s:c.s||[],kcal:c.kcal,p:c.p,c:c.c,f:c.f}}
+  else if(k.startsWith('foodf/')){const c=v&&cleanItem({...v,pid:null}),id=k.slice(6);if(c)to.favs[id]=asProd(c,id)}
   else if(k.startsWith('foodm/')){const items=cleanItems(v?.items);if(v?.n&&items.length)to.meals.push({id:k.slice(6),n:String(v.n).slice(0,60),items})}
   else if(k==='state/food'){to.goals={};for(const [q] of NUT){const x=pos(v?.[q],20000);if(x)to.goals[q]=x}}
 }
-const store=()=>{ls.set('gym.food',days);ls.set('gym.foodp',prods);saveMeals();ls.set('gym.foodg',goals)};
+const store=()=>{ls.set('gym.food',days);ls.set('gym.foodp',prods);saveFavs();saveMeals();ls.set('gym.foodg',goals)};
 // rijen uit het account, met wat nog in de wachtrij staat eroverheen
 function pull(rows,pending){
-  const to={days:{},prods:{},meals:[],goals:{}};
+  const to={days:{},prods:{},favs:{},meals:[],goals:{}};
   for(const r of rows)if(!(r.k in pending))load(r.k,r.v,to);
   for(const k in pending)if(!pending[k]?.__del)load(k,pending[k],to);
-  ({days,prods,meals,goals}=to);store();
+  ({days,prods,favs,meals,goals}=to);store();
 }
-const dump=()=>({days:Object.values(days),prods:Object.values(prods),meals,goals});
+const dump=()=>({days:Object.values(days),prods:Object.values(prods),favs:Object.values(favs),meals,goals});
 // back-up terugzetten: vult aan, overschrijft geen dagen die er al zijn
 function restore(d){
-  if(!d)return 0;const to={days:{},prods:{},meals:[],goals:{}};let n=0;
-  for(const x of d.days||[])load('food/'+x?.d,x,to);for(const x of d.prods||[])if(x?.id)load('foodp/'+x.id,x,to);for(const x of d.meals||[])if(x?.id)load('foodm/'+x.id,x,to);load('state/food',d.goals,to);
+  if(!d)return 0;const to={days:{},prods:{},favs:{},meals:[],goals:{}};let n=0;
+  for(const x of d.days||[])load('food/'+x?.d,x,to);for(const x of d.prods||[])if(x?.id)load('foodp/'+x.id,x,to);for(const x of d.favs||[])if(x?.id)load('foodf/'+x.id,x,to);for(const x of d.meals||[])if(x?.id)load('foodm/'+x.id,x,to);load('state/food',d.goals,to);
   for(const k in to.days)if(!days[k]){days[k]=to.days[k];put('food/'+k,days[k]);n++}
   for(const k in to.prods)if(!prods[k]){prods[k]=to.prods[k];put('foodp/'+k,prods[k])}
+  for(const k in to.favs)if(!favs[k]){favs[k]=to.favs[k];put('foodf/'+k,favs[k])}
   for(const m of to.meals)if(!meals.some(x=>x.id===m.id)){meals.push(m);put('foodm/'+m.id,m)}
   if(!Object.keys(goals).length&&Object.keys(to.goals).length){goals=to.goals;put('state/food',goals)}
   store();return n;
