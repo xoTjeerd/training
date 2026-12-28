@@ -1,8 +1,8 @@
 // Laat de app ook openen zonder (goede) verbinding.
 // Eigen bestanden: eerst het netwerk (zodat updates meteen binnenkomen), anders de opgeslagen kopie.
 // Supabase-verkeer en YouTube gaan er altijd langs.
-const CACHE = 'training-v2';
-const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
+const CACHE = 'training-v3';
+const SHELL = ['./', 'index.html', 'config.js', 'voeding.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'];
 
 self.addEventListener('install', e => {
@@ -20,7 +20,11 @@ self.addEventListener('fetch', e => {
       return r;
     }).catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
   } else if (u.hostname === 'cdn.jsdelivr.net') {
-    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+    // vaste versies: een keer ophalen en bewaren (ook de barcodelezer)
+    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(n => {
+      if (n.ok) { const c = n.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); }
+      return n;
+    })));
   }
 });
 

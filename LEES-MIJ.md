@@ -1,4 +1,4 @@
-# Mijn training: online zetten
+# Health HQ: online zetten
 
 ## 1. Supabase (database en login)
 1. Maak een gratis account en een nieuw project op supabase.com.
