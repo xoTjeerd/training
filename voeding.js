@@ -8,6 +8,21 @@ const {ls,esc,num,uid,$,put,del,sheet,setOnClose,close,ask,toast,render,today,we
 const MEALS=[['ontbijt','Ontbijt'],['lunch','Lunch'],['diner','Diner'],['snack','Tussendoor']];
 const mealN=k=>MEALS.find(x=>x[0]===k)?.[1]||'Tussendoor';
 const NUT=[['kcal','Calorieën','kcal'],['p','Eiwit','g'],['c','Koolhydraten','g'],['f','Vet','g']];
+// overige voedingsstoffen: sleutel, veld bij Open Food Facts, naam, eenheid, groep, dagwaarde, is dat een maximum?
+// dagwaarden: EU-referentie-inname (verordening 1169/2011), vezels en cafeïne volgens EFSA
+const EXT=[['fi','fiber','Vezels','g',0,25],['su','sugars','Suikers','g',0,90,1],['sf','saturated-fat','Verzadigd vet','g',0,20,1],['mf','monounsaturated-fat','Enkelvoudig onverzadigd vet','g',0],['pf','polyunsaturated-fat','Meervoudig onverzadigd vet','g',0],['tf','trans-fat','Transvet','g',0],['o3','omega-3-fat','Omega 3','g',0],['o6','omega-6-fat','Omega 6','g',0],['st','starch','Zetmeel','g',0],['po','polyols','Polyolen','g',0],['na','salt','Zout','g',0,6,1],
+ ['va','vitamin-a','Vitamine A','µg',1,800],['b1','vitamin-b1','Vitamine B1','mg',1,1.1],['b2','vitamin-b2','Vitamine B2','mg',1,1.4],['b3','vitamin-pp','Vitamine B3','mg',1,16],['b5','pantothenic-acid','Vitamine B5','mg',1,6],['b6','vitamin-b6','Vitamine B6','mg',1,1.4],['b8','biotin','Biotine (B8)','µg',1,50],['b9','vitamin-b9','Foliumzuur (B11)','µg',1,200],['bt','vitamin-b12','Vitamine B12','µg',1,2.5],['vc','vitamin-c','Vitamine C','mg',1,80],['vd','vitamin-d','Vitamine D','µg',1,5],['ve','vitamin-e','Vitamine E','mg',1,12],['vk','vitamin-k','Vitamine K','µg',1,75],
+ ['ca','calcium','Calcium','mg',2,800],['fe','iron','IJzer','mg',2,14],['mg','magnesium','Magnesium','mg',2,375],['zn','zinc','Zink','mg',2,10],['ka','potassium','Kalium','mg',2,2000],['ph','phosphorus','Fosfor','mg',2,700],['jo','iodine','Jodium','µg',2,150],['se','selenium','Selenium','µg',2,55],['cu','copper','Koper','mg',2,1],['mn','manganese','Mangaan','mg',2,2],['cl','chloride','Chloride','mg',2,800],['cr','chromium','Chroom','µg',2,40],['mo','molybdenum','Molybdeen','µg',2,40],['fl','fluoride','Fluoride','mg',2,3.5],
+ ['cf','caffeine','Cafeïne','mg',3,400,1],['ch','cholesterol','Cholesterol','mg',3],['co','choline','Choline','mg',3]];
+const EXG=['Koolhydraten, vetten en zout','Vitaminen','Mineralen','Overig'],UF={g:1,mg:1e3,'µg':1e6};
+function cleanX(x){const o={};for(const [k,,,u] of EXT){const v=x?.[k];if(typeof v==='number'&&v>=0&&v<=(u==='g'?100:10*UF[u]))o[k]=+v.toPrecision(4)}return o}
+function offX(n){
+  const g=k=>num(n[k+'_100g']),o={},fat=g('fat'),carb=g('carbohydrates');
+  for(const [k,f,,u] of EXT){let v=g(f);if(k==='na'&&v==null&&g('sodium')!=null)v=g('sodium')*2.5;if(k==='b9'&&v==null)v=g('folates');
+    // een 0 is alleen te vertrouwen bij wat op elk etiket staat; bij vitaminen en mineralen is het meestal 'niet ingevuld'; een deel kan niet groter zijn dan het geheel
+    if(v==null||!v&&!['fi','su','sf','na'].includes(k)||['sf','mf','pf','tf','o3','o6'].includes(k)&&fat!=null&&v>fat+.1||['su','st','po'].includes(k)&&carb!=null&&v>carb+.1)continue;o[k]=v*UF[u]}
+  return cleanX(o);
+}
 // gemiddelde waarden per 100 g of ml voor eten zonder barcode: naam, kcal, eiwit, koolhydraten, vet, porties, ml
 const BASE=[
  ['Appel',54,.3,12,.2,[['1 stuk',135]]],['Banaan',91,1.2,20.4,.3,[['1 stuk',120]]],['Sinaasappel',48,.9,9.5,.2,[['1 stuk',130]]],['Peer',56,.4,12,.3,[['1 stuk',150]]],
@@ -26,8 +41,8 @@ const BASE=[
  ['Bruine bonen, gekookt',115,8,17,.6,[['1 portie',150]]],['Kikkererwten, uit blik',125,7,17,2.5,[['1 portie',130]]],['Linzen, gekookt',110,9,17,.5,[['1 portie',150]]],
  ['Ongezouten noten',625,18,12,55,[['1 handje',25]]],['Pindakaas',630,24,13,52,[['Voor 1 snee',15]]],['Olijfolie',820,0,0,91,[['1 eetlepel',9]]],['Roomboter',740,.6,.6,82,[['Voor 1 snee',6]]],
  ['Whey-eiwit, naturel',390,77,7,6,[['1 schep',30]]],['Pure chocolade 70%',570,8,40,41,[['1 blokje',10]]],
- ['Koffie, zwart',1,.1,0,0,[['1 kop',125]],1],['Bier 5%',43,.4,3.3,0,[['1 flesje',300]],1],['Wijn, rood',82,.1,2,0,[['1 glas',125]],1]
-].map(([n,kcal,p,c,f,s,ml])=>({id:'base:'+n,n,b:'Gemiddelde waarde',kcal,p,c,f,u:ml?'ml':'g',s}));
+ ['Koffie, zwart',1,.1,0,0,[['1 kop',125]],1,{cf:40}],['Bier 5%',43,.4,3.3,0,[['1 flesje',300]],1],['Wijn, rood',82,.1,2,0,[['1 glas',125]],1]
+].map(([n,kcal,p,c,f,s,ml,x])=>({id:'base:'+n,n,b:'Gemiddelde waarde',kcal,p,c,f,u:ml?'ml':'g',s,...(x&&{x})}));
 
 // ---- gegevens: een document per dag, eigen producten, vaste maaltijden en doelen ----
 let days=ls.get('gym.food',{}),prods=ls.get('gym.foodp',{}),meals=ls.get('gym.foodm',[]),goals=ls.get('gym.foodg',{}),favs=ls.get('gym.foodf',{});
@@ -41,6 +56,7 @@ function cleanItem(x){
   if(!x?.n)return null;const o={id:String(x.id||uid()),n:String(x.n).slice(0,120),m:MEALS.some(q=>q[0]===x.m)?x.m:'snack',g:pos(x.g,10000)||100,u:x.u==='ml'?'ml':'g'};
   for(const [k] of NUT)o[k]=pos(x[k],k==='kcal'?1000:101)||0;
   if(x.b)o.b=String(x.b).slice(0,80);if(x.pid)o.pid=String(x.pid).slice(0,140);if(Array.isArray(x.s))o.s=x.s.filter(q=>Array.isArray(q)&&num(q[1])>0).slice(0,4).map(q=>[String(q[0]).slice(0,30),num(q[1])]);
+  if(x.x&&typeof x.x==='object')o.x=cleanX(x.x);
   return o;
 }
 const cleanItems=a=>(Array.isArray(a)?a:[]).map(cleanItem).filter(Boolean);
@@ -56,7 +72,7 @@ const saveProd=p=>{prods[p.id]=p;ls.set('gym.foodp',prods);put('foodp/'+p.id,p)}
 // favoriet = kopie van het product zelf, zodat hij blijft staan als je het lang niet eet
 const saveFavs=()=>ls.set('gym.foodf',favs);
 const pidOf=(p,it)=>it?(it.pid||'eigen:'+it.n):p.id;
-const asProd=(p,id)=>({id,n:p.n,b:p.b,u:p.u,s:p.s||[],kcal:p.kcal,p:p.p,c:p.c,f:p.f});
+const asProd=(p,id)=>({id,n:p.n,b:p.b,u:p.u,s:p.s||[],kcal:p.kcal,p:p.p,c:p.c,f:p.f,...(p.x&&{x:p.x})});
 function setFav(p,id,on){if(on){favs[id]=asProd(p,id);put('foodf/'+id,favs[id])}else{delete favs[id];del('foodf/'+id)}saveFavs()}
 const saveMeals=()=>ls.set('gym.foodm',meals);
 
@@ -84,7 +100,7 @@ function fromOff(p){
   const kcal=g('energy-kcal')??(kj!=null?kj/4.184:null);
   const u=p.product_quantity_unit==='ml'||/\d\s*(ml|cl|dl|l|liter)\b/i.test(p.quantity||'')?'ml':'g',s=[],sv=num(p.serving_quantity),pq=num(p.product_quantity);
   if(sv>0&&sv<2000)s.push(['1 portie',sv]);if(pq>0&&pq<=1500&&pq!==sv)s.push(['Hele verpakking',pq]);
-  const o={id:'ean:'+p.code,n:(p.product_name_nl||p.product_name||'').trim(),b:brand.replace(/^\w\w:/,'').replace(/-/g,' ').replace(/^./,c=>c.toUpperCase()),u,s,kcal:kcal==null?null:Math.round(kcal*10)/10,p:g('proteins'),c:g('carbohydrates'),f:g('fat')};
+  const o={id:'ean:'+p.code,n:(p.product_name_nl||p.product_name||'').trim(),b:brand.replace(/^\w\w:/,'').replace(/-/g,' ').replace(/^./,c=>c.toUpperCase()),u,s,kcal:kcal==null?null:Math.round(kcal*10)/10,p:g('proteins'),c:g('carbohydrates'),f:g('fat'),x:offX(n)};
   for(const [k] of NUT)if(o[k]!=null)o[k]=pos(o[k],k==='kcal'?1000:101);
   return o;
 }
@@ -220,13 +236,39 @@ function form(p,meal,note,it){
    <p class="err" id="fErr" role="alert"></p><button class="big" id="fSave">Bewaar product</button>`,b=>{
     let u=p.u||'g';const du=()=>b.querySelectorAll('[data-u]').forEach(x=>{x.classList.toggle('on',x.dataset.u===u);x.setAttribute('aria-pressed',x.dataset.u===u)});du();
     $('fU').onclick=ev=>{const t=ev.target.closest('[data-u]');if(t){u=t.dataset.u;du()}};
-    $('fSave').onclick=()=>{const o={id:it?pidOf(p,it):p.id||'eigen:'+uid(),n:$('fn').value.trim().slice(0,120),b:p.b&&p.b!=='Gemiddelde waarde'?p.b:'Eigen product',u,s:p.s||[]};
+    $('fSave').onclick=()=>{const o={id:it?pidOf(p,it):p.id||'eigen:'+uid(),n:$('fn').value.trim().slice(0,120),b:p.b&&p.b!=='Gemiddelde waarde'?p.b:'Eigen product',u,s:p.s||[],...(p.x&&{x:p.x})};
       for(const [k] of NUT)o[k]=pos($('f-'+k).value,k==='kcal'?1000:101);
       if(!complete(o))return $('fErr').textContent='Vul een naam en alle vier de waarden in. Gebruik 0 als er niets in zit.';
       if(o.p+o.c+o.f>105)return $('fErr').textContent='Eiwit, koolhydraten en vet zijn samen meer dan 100 gram. Controleer het etiket.';
       saveProd(o);if(favs[o.id])setFav(o,o.id,true);if(it){const x=cleanItem({...it,...o,id:it.id,pid:o.id,g:it.g,m:meal});saveDay(cur,itemsOf(cur).map(y=>y.id===it.id?x:y));render();return portion(x,meal,x)}
       portion({...o,last:p.last},meal)};
   });
+}
+// overige stoffen van een item: uit het item of product zelf, anders eerder opgehaald (alleen op dit toestel bewaard)
+let xc=ls.get('gym.foodx',{});
+const extOf=it=>it.x||prods[it.pid]?.x||favs[it.pid]?.x||BASE.find(b=>b.id===it.pid)?.x||xc[it.pid]?.x;
+async function fillX(items){
+  const ids=[...new Set(items.filter(i=>/^ean:\d+$/.test(i.pid||'')&&!extOf(i)).map(i=>i.pid))];
+  const r=await Promise.allSettled(ids.map(async id=>{const j=await getJson(OFF+id.slice(4)+'.json?fields=nutriments');xc[id]={x:offX(j?.product?.nutriments||{})}}));
+  if(ids.length)ls.set('gym.foodx',xc);return r.every(x=>x.status==='fulfilled');
+}
+const fx=v=>String(v>=100?Math.round(v):v>=1?r1(v):+v.toPrecision(2)).replace('.',',');
+function overview(){
+  const d=cur,a=itemsOf(d),t=total(a),N=a.length;
+  const body=st=>{
+    const rows=EXT.map(([k,,n,u,g,ref,max])=>{let v=0,c=0;for(const i of a){const q=extOf(i)?.[k];if(typeof q==='number'){v+=q*i.g/100;c++}}return {n,u,g,ref,max,v,c}});
+    const row=x=>{const pc=x.ref?Math.round(x.v/x.ref*100):null;return `<div class="fnr"><span class="lbl">${x.n}${x.c<N?`<small>bekend bij ${x.c} van ${N}</small>`:''}</span><span class="fnv"><b>${fx(x.v)} ${x.u}</b>${pc!=null?`<small${x.max&&pc>100?' class="over"':''}>${pc}% van ${x.max?'max. ':''}${nl(x.ref)} ${x.u}</small>`:''}</span></div>`};
+    const no=rows.filter(x=>!x.c).map(x=>x.n);
+    return `<div class="group" style="padding:16px;margin-bottom:0"><div class="fmac l">${NUT.slice(0,2).map(([k,n,u])=>`<span><small>${n}</small><b style="font-size:28px">${show(t[k],'kcal')}${u==='g'?' g':''}</b>${goals[k]?`<div class="bar"><i style="width:${Math.min(100,t[k]/goals[k]*100)}%"></i></div><small>van ${goals[k]} ${u}</small>`:''}</span>`).join('')}</div>
+      <div class="fmac l" style="margin-top:14px">${NUT.slice(2).map(([k,n])=>`<span><small>${n}</small><b>${show(t[k],'kcal')} g</b>${goals[k]?`<small>van ${goals[k]} g</small>`:''}</span>`).join('')}</div></div>
+     ${N?EXG.map((h,g)=>{const q=rows.filter(x=>x.g===g&&x.c);return q.length?`<p class="hd">${h}</p><div class="group">${q.map(row).join('')}</div>`:''}).join(''):'<p class="empty">Nog niets ingevuld op deze dag.</p>'}
+     <p class="note" role="status">${st===0?'Voedingsstoffen ophalen...':st===2?'Niet alles kon worden opgehaald. Open dit scherm later nog eens.':''}</p>
+     ${N&&st?`${no.length?`<p class="hd">Geen gegevens</p><p class="meta" style="margin:0 16px">${no.join(', ')}</p>`:''}
+     <p class="meta" style="margin:14px 16px 0">Staat er dat iets niet bij alle producten bekend is, dan kreeg je er waarschijnlijk meer van binnen. Percentages zijn van de Europese dagwaarde voor een gemiddelde volwassene.</p>`:''}
+     <button class="big tint" id="oG" style="margin-top:16px">${goals.kcal?'Dagdoelen aanpassen':'Dagdoelen instellen'}</button>`};
+  const put2=st=>{$('oB').innerHTML=body(st);$('oG').onclick=goalSheet};
+  const id=open('Dagoverzicht · '+dname(d).replace(/^./,c=>c.toUpperCase()),'<div id="oB"></div>',()=>put2(0));
+  fillX(a).then(ok=>{if(id===flow&&$('oB'))put2(ok?1:2)});
 }
 function goalSheet(){
   const w=weight();
@@ -253,9 +295,9 @@ function draw(m){
   const a=itemsOf(cur),t=total(a),gk=goals.kcal,left=gk?Math.round(gk-t.kcal):null;
   m.innerHTML=`<h1 style="margin-bottom:8px">Voeding</h1>
    <div class="fday"><button class="nb" data-a="fday" data-n="-1" aria-label="Vorige dag">&#8249;</button><b>${esc(dname(cur))}</b><button class="nb r" data-a="fday" data-n="1" aria-label="Volgende dag"${cur>=today()?' disabled':''}>&#8250;</button></div>
-   <button class="hero cb" data-a="fgoal" aria-label="Dagdoelen aanpassen"><div class="fk"><b>${show(t.kcal,'kcal')}</b><span>${gk?'van '+gk+' kcal':'kcal'}</span><em>${left==null?'Doel instellen':left>=0?'nog '+left:Math.abs(left)+' erboven'}</em></div>
+   <button class="hero cb" data-a="fover"><div class="fk"><b>${show(t.kcal,'kcal')}</b><span>${gk?'van '+gk+' kcal':'kcal'}</span><em>${left==null?'':left>=0?'nog '+left:Math.abs(left)+' erboven'}</em></div>
     ${gk?`<div class="bar"><i style="width:${Math.min(100,t.kcal/gk*100)}%"></i></div>`:''}
-    <div class="fmac l">${NUT.slice(1).map(([k,n])=>`<span><small>${n}</small><b>${show(t[k],'kcal')} g</b>${goals[k]?`<div class="bar"><i style="width:${Math.min(100,t[k]/goals[k]*100)}%${t[k]>=goals[k]&&k==='p'?';background:var(--green)':''}"></i></div><small>van ${goals[k]} g</small>`:''}</span>`).join('')}</div></button>
+    <div class="fmac l">${NUT.slice(1).map(([k,n])=>`<span><small>${n}</small><b>${show(t[k],'kcal')} g</b>${goals[k]?`<div class="bar"><i style="width:${Math.min(100,t[k]/goals[k]*100)}%${t[k]>=goals[k]&&k==='p'?';background:var(--green)':''}"></i></div><small>van ${goals[k]} g</small>`:''}</span>`).join('')}</div><span class="fmo">Alle voedingsstoffen<i>&#8250;</i></span></button>
    <button class="big" data-a="fscan">${ico} Barcode scannen</button>
    ${MEALS.map(([k,n])=>{const x=a.filter(q=>q.m===k);return `<div class="fmh"><p class="hd"><b>${n}</b>${x.length?' '+show(total(x).kcal,'kcal')+' kcal · '+Math.round(total(x).p)+' g eiwit':''}</p>${x.length>1?`<button class="nb" data-a="fsave" data-m="${k}">Bewaar</button>`:''}</div><div class="group">${x.map(q=>`<button class="rowb" data-a="fitem" data-id="${esc(q.id)}"><span class="lbl">${esc(q.n)}<small>${nl(q.g)} ${q.u} · ${show(amt(q,'p'))} g eiwit</small></span><span class="fv">${show(amt(q,'kcal'),'kcal')}</span></button>`).join('')}<button class="rowb fadd" data-a="fadd" data-m="${k}">Toevoegen</button></div>`}).join('')}
    ${week()}
@@ -264,7 +306,7 @@ function draw(m){
 function click(a,t){
   if(a==='fscan')scan(mealNow());
   else if(a==='fadd')add(t.dataset.m);
-  else if(a==='fgoal')goalSheet();
+  else if(a==='fover')overview();
   else if(a==='fsave')saveMeal(t.dataset.m);
   else if(a==='fday'){const d=shift(cur,+t.dataset.n);if(d<=today()){cur=d;render()}}
   else if(a==='fgo'){cur=t.dataset.d;render()}
@@ -278,7 +320,7 @@ let seen=today();document.addEventListener('visibilitychange',()=>{const n=today
 // ---- sync en back-up ----
 function load(k,v,to){
   if(k.startsWith('food/')){const d=k.slice(5),items=cleanItems(v?.items);if(okDay(d)&&items.length)to.days[d]={d,items,m:v.m||0}}
-  else if(k.startsWith('foodp/')){const c=v&&cleanItem({...v,pid:null});if(c)to.prods[k.slice(6)]={id:k.slice(6),n:c.n,b:c.b,u:c.u,s:c.s||[],kcal:c.kcal,p:c.p,c:c.c,f:c.f}}
+  else if(k.startsWith('foodp/')){const c=v&&cleanItem({...v,pid:null});if(c)to.prods[k.slice(6)]={id:k.slice(6),n:c.n,b:c.b,u:c.u,s:c.s||[],kcal:c.kcal,p:c.p,c:c.c,f:c.f,...(c.x&&{x:c.x})}}
   else if(k.startsWith('foodf/')){const c=v&&cleanItem({...v,pid:null}),id=k.slice(6);if(c)to.favs[id]=asProd(c,id)}
   else if(k.startsWith('foodm/')){const items=cleanItems(v?.items);if(v?.n&&items.length)to.meals.push({id:k.slice(6),n:String(v.n).slice(0,60),items})}
   else if(k==='state/food'){to.goals={};for(const [q] of NUT){const x=pos(v?.[q],20000);if(x)to.goals[q]=x}}
