@@ -206,19 +206,30 @@ function add(meal){
       addItems(cur,m.items.map(x=>({...x,id:uid(),m:meal})));close();render();toast(m.n+' toegevoegd')});
   });
 }
+// '1 kop' x 2 = '2 koppen'; namen zonder aantal ('Halve') worden '2 x halve'
+const PLUR={portie:'porties',stuk:'stuks',snee:'sneetjes',ei:'eieren',glas:'glazen',kop:'koppen',moot:'moten',schep:'scheppen',tros:'trossen',eetlepel:'eetlepels',espresso:"espresso's"};
+const cnt=n=>n===.5?'½':nl(n);
+function porName(name,n){const q=/^1 ([^,]+)/.exec(name);if(!q)return '× '+name.replace(/^[A-Z]/,c=>c.toLowerCase());const w=q[1];return n<=1?w:PLUR[w]||(/je$/.test(w)?w+'s':w)}
 function portion(p,meal,it){
-  let m=it?it.m:meal;const fid=pidOf(p,it),chips=[...(p.s||[])];if(!chips.some(x=>x[1]===100))chips.push(['100 '+p.u,100]);
+  let m=it?it.m:meal;const fid=pidOf(p,it),one=(p.s||[]).some(x=>/^1 /.test(x[0])),chips=(p.s||[]).filter(x=>!(one&&/^[2-9] /.test(x[0])));if(!chips.some(x=>x[1]===100))chips.push(['100 '+p.u,100]);
+  // past de vorige hoeveelheid op een portie? dan daarmee beginnen, anders zelf invullen
+  const g0=it?it.g:p.last||chips[0][1],fit=x=>{const n=g0/x[1],k=x[0].startsWith('100 ')?1:2;return n>=1/k&&n<=20&&Math.abs(n*k-Math.round(n*k))<.001};
+  let ci=chips.findIndex(fit),n=ci<0?1:Math.round(g0/chips[ci][1]*2)/2;
   open(p.n,`<div class="fhd"><p class="meta">${p.b?esc(p.b)+' · ':''}${line(p)}</p><button class="ffav" id="fFav" aria-pressed="${!!favs[fid]}">${star} Favoriet</button></div>${odd(p)?'<p class="fwarn">De calorieën en macro\'s passen niet goed bij elkaar. Controleer het etiket.</p>':''}
-   <div class="fld"><label for="fG">Hoeveelheid (${p.u})</label><input class="txt" id="fG" inputmode="decimal" style="background:var(--card)" value="${esc(nl(it?it.g:p.last||chips[0][1]))}"></div>
-   <div class="fchips">${chips.map(([n,g])=>`<button class="pill" data-g="${g}">${esc(n)}${n.startsWith('100')?'':' ('+nl(g)+')'}</button>`).join('')}</div>
+   <div class="fchips">${chips.map(([n],i)=>`<button class="pill" data-c="${i}">${esc(n.replace(/^1 (.)/,(_,c)=>c.toUpperCase()))}</button>`).join('')}<button class="pill" data-c="-1">Zelf invullen</button></div>
+   <div class="fst" id="fT"><button data-n="-1" aria-label="Minder">&#8722;</button><span aria-live="polite"><b id="fN2"></b><small id="fN3"></small></span><button data-n="1" aria-label="Meer">+</button></div>
+   <div class="fld" id="fH"><label for="fG">Hoeveelheid (${p.u})</label><input class="txt" id="fG" inputmode="decimal" style="background:var(--card)" value="${esc(nl(g0))}"></div>
    <div class="fmac" id="fM" aria-live="polite"></div>
    <div class="seg" id="fS">${MEALS.map(([k,n])=>`<button data-m="${k}" style="font-size:13px">${n}</button>`).join('')}</div>
    <div class="row2">${it?'<button class="big tint" id="fDel" style="color:var(--red)">Verwijder</button>':'<button class="big tint" id="fEd">Waarden wijzigen</button>'}<button class="big" id="fOk">${it?'Bewaar':'Voeg toe'}</button></div>
    ${it?'<p class="note"><button class="nb" id="fEd" style="display:inline-flex">Waarden wijzigen</button></p>':''}`,b=>{
     const g=()=>pos($('fG').value,10000),draw=()=>{const v=g()||0;$('fM').innerHTML=NUT.map(([k,n,u])=>`<span><b>${show(p[k]*v/100,k)}${u==='g'?' g':''}</b><small>${k==='kcal'?'kcal':n}</small></span>`).join('');
-      b.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('on',+x.dataset.g===v));b.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m))};
+      b.querySelectorAll('[data-c]').forEach(x=>{x.classList.toggle('on',+x.dataset.c===ci);x.setAttribute('aria-pressed',+x.dataset.c===ci)});
+      $('fT').style.display=ci<0?'none':'';$('fH').style.display=ci<0?'':'none';if(ci>=0){$('fN2').textContent=cnt(n);$('fN3').textContent=porName(chips[ci][0],n)+' · '+nl(v)+' '+p.u;b.querySelector('[data-n="-1"]').disabled=n<=.5}
+      if(!it)$('fOk').textContent=ci>=0&&n!==1?'Voeg '+cnt(n)+' toe':'Voeg toe';b.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m))};
     draw();$('fG').oninput=draw;$('fG').onfocus=ev=>ev.target.select();
-    b.addEventListener('click',ev=>{const t=ev.target.closest('[data-g],[data-m]');if(!t)return;if(t.dataset.g)$('fG').value=nl(+t.dataset.g);else m=t.dataset.m;draw()});
+    b.addEventListener('click',ev=>{const t=ev.target.closest('[data-c],[data-n],[data-m]');if(!t)return;const s=t.dataset;if(s.m){m=s.m;return draw()}
+      if(s.c){ci=+s.c;n=1}else n=+s.n>0?(n<1?1:n+1):n<=1?.5:n-1;if(ci>=0)$('fG').value=nl(r1(chips[ci][1]*n*10)/10);draw();if(s.c==='-1')$('fG').focus()});
     $('fFav').onclick=()=>{const on=!favs[fid];setFav(p,fid,on);$('fFav').setAttribute('aria-pressed',on);toast(on?'Bij je favorieten gezet':'Uit je favorieten gehaald')};
     $('fEd').onclick=()=>form(p,m,'',it);
     if(it)$('fDel').onclick=()=>{saveDay(cur,itemsOf(cur).filter(x=>x.id!==it.id));close();render();toast(it.n+' verwijderd')};
