@@ -163,6 +163,15 @@ h3{font-size:20px;line-height:1.2;font-weight:600;margin:6px 0 4px}
 .xr .xv{min-width:76px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .xr .xv b{display:block;font-weight:600}
 .xr .xv small{display:block;font-size:13px;color:var(--mute)}
+/* spieren per oefening */
+.bfig{display:flex;justify-content:center;gap:32px;margin:10px 0 8px;text-align:center;font-size:13px;color:var(--mute)}
+.bfig svg{display:block;height:170px;margin:0 auto 4px}
+.m0{fill:light-dark(#d9d9de,#48484a)}.m1{fill:var(--blue)}.m2{fill:color-mix(in srgb,var(--blue) 45%,var(--card))}
+.bleg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;font-size:15px;margin-bottom:10px}
+.bleg>span{display:flex;align-items:baseline;gap:7px}
+.bleg i{width:10px;height:10px;border-radius:50%;flex:none}
+.bleg i.m1{background:var(--blue)}.bleg i.m2{background:color-mix(in srgb,var(--blue) 45%,var(--card))}
+.bleg small{font-size:13px;color:var(--mute);margin-left:6px}
 /* voeding */
 .hero.cb{padding:16px}
 #fS{margin:0}
@@ -343,6 +352,47 @@ E('dead-bug','Dead bug','Core',3,10,0,['Lig op je rug, armen omhoog, knieen 90 g
 const DEF={d1:['incline-bb','fly-machine','lat-pd-plate','seated-curl','lying-ext','hlr','pallof','machine-ab','bw-lunge','seated-leg-curl'],
  d2:['db-incline-hammer','lat-pd','row-plate','lateral','preacher','rope-pd','pallof','hkr','crunch'],
  d3:['leg-press-plate','sldl','db-bench','cable-oh-row','bb-curl','cable-oh-ext','pallof','ab-crunch','hlr']};
+// welke spieren een oefening traint: hoofdspieren | spieren die meehelpen
+const MUS={'incline-bb':'bo|sv tr','fly-machine':'bo|sv','lat-pd-plate':'la|bi br','seated-curl':'bi|on','lying-ext':'tr','hlr':'ru|hf sb','pallof':'sb|ru','machine-ab':'ru|sb','bw-lunge':'qu bil|ha','seated-leg-curl':'ha|ku',
+ 'db-incline-hammer':'bo|sv tr','lat-pd':'la|bi br','row-plate':'br la|bi sa','lateral':'sc|br','preacher':'bi|on','rope-pd':'tr','hkr':'ru|hf sb','crunch':'ru|sb','leg-press-plate':'qu|bil ha','sldl':'ha|bil lo','db-bench':'bo|sv tr','cable-oh-row':'br|la sa bi','bb-curl':'bi|on','cable-oh-ext':'tr','ab-crunch':'ru|sb',
+ 'plate-atw':'sc|br sb','plate-chop':'sb|ru sc','plate-swing':'bil|ha lo','plate-1leg':'bil|ha lo','plate-twist':'sb|ru','machine-press':'bo|sv tr','cable-fly':'bo|sv','pushup':'bo|sv tr ru','assist-pullup':'la|bi br','cable-row':'br la|bi sa','db-row':'la br|bi sa','cable-lateral':'sc|br','db-shoulder':'sc|tr br',
+ 'db-curl':'bi|on','hammer':'bi on','cable-curl':'bi|on','db-oh-ext':'tr','bar-pd':'tr','bench-dip':'tr|bo sv','goblet':'qu bil|ru lo','hack':'qu|bil','leg-ext':'qu','hip-thrust':'bil|ha','db-rdl':'ha|bil lo','lying-curl':'ha|ku','cable-crunch':'ru|sb','dead-bug':'ru|sb hf','lying-leg-raise':'ru|hf','plank':'ru|sb','bicycle':'ru sb|hf','side-plank':'sb|ru bil','cable-chop':'sb|ru sc',
+ 'ab-wheel':'ru|sb la','reverse-crunch':'ru|hf','hollow-hold':'ru|sb hf','farmer':'on br|sb ru','face-pull':'sa br|bi','rev-pec':'sa|br','machine-shoulder':'sc|tr br','calf-raise':'ku','back-ext':'lo|bil ha'};
+// eigen oefeningen: alleen de gekozen hoofdspiergroep
+const MUSG={Borst:'bo',Rug:'la br',Schouders:'sc',Biceps:'bi',Triceps:'tr',Quadriceps:'qu',Hamstrings:'ha',Billen:'bil',Core:'ru sb',Kuiten:'ku',Onderrug:'lo'};
+// spier: naam, vlakken voorkant, vlakken achterkant
+const MUSN={bo:['borst','pec',''],sc:['schouders','delt','delt'],sv:['voorkant schouders','delt',''],sa:['achterkant schouders','','delt'],bi:['biceps','arm',''],tr:['triceps','','arm'],on:['onderarmen','fore','fore'],ru:['rechte buikspieren','ab1 ab2 ab3 ab4',''],sb:['schuine buikspieren','obl',''],hf:['heupbuigers','hip',''],qu:['quadriceps','quad',''],
+ la:['lats','','lat'],br:['bovenrug','','trap'],lo:['onderrug','','low'],bil:['billen','','glu'],ha:['hamstrings','','ham'],ku:['kuiten','','shin']};
+// linkerhelft van het figuur (100 breed); de rechterhelft is het spiegelbeeld
+const BP={trf:'M45 27L35 33L49 34L49 28Z',
+ delt:'M34 33C25 33 21 39 21 48C25 49 30 46 33 41Z',
+ pec:'M35 35L49 36L49 52C43 56 34 54 31 46C31 42 33 38 35 35Z',
+ arm:'M21 50C25 50 29 48 31 47C31 56 29 64 26 69C22 69 19 66 19 62Z',
+ fore:'M19 68C22 71 25 71 26 71C25 82 21 92 17 99L13 97C13 86 15 76 19 68Z',
+ hand:'M12 99L17 101C18 105 16 110 13 110C10 109 10 103 12 99Z',
+ ab1:'M42 57L49 56L49 64L42 64Z',
+ ab2:'M42 66L49 66L49 74L42 74Z',
+ ab3:'M42 76L49 76L49 84L42 84Z',
+ ab4:'M42 86L49 86L49 102L45 95Z',
+ obl:'M33 54C36 56 39 57 40 57L40 88C37 88 35 90 33 92C35 78 34 66 33 54Z',
+ hip:'M33 94L41 90L49 104L49 108L31 104Z',
+ quad:'M31 106L48 110C48 126 46 140 43 150L33 150C29 134 28 118 31 106Z',
+ knee:'M34 152L43 152L42 159L34 159Z',
+ shin:'M33 161L43 161C44 174 42 188 40 200L35 200C31 186 31 172 33 161Z',
+ foot:'M35 202L40 202L41 209L31 209Z',
+ trap:'M49 25L45 28L35 33L49 60Z',
+ lat:'M34 36L48 62L48 84C42 82 36 74 33 62L32 46Z',
+ low:'M37 80L49 87L49 99L35 94Z',
+ glu:'M34 96L49 101L49 118C42 122 32 120 30 112C30 104 32 99 34 96Z',
+ ham:'M31 121C37 124 44 123 48 121L45 152L33 152C29 140 29 130 31 121Z'};
+const FIGV=['trf','delt','pec','arm','fore','hand','ab1','ab2','ab3','ab4','obl','hip','quad','knee','shin','foot'],FIGA=['lat','trap','delt','arm','fore','hand','low','glu','ham','knee','shin','foot'];
+function bodyFig(e){
+  const [a,b]=(MUS[e.id]||MUSG[e.m]||'').split('|').map(x=>x.split(' ').filter(k=>MUSN[k])),hp=b||[];if(!a.length)return '';
+  const names=l=>l.map(k=>MUSN[k][0]).join(', ').replace(/^./,c=>c.toUpperCase());
+  const fig=(ks,side)=>{const cl=k=>a.some(m=>MUSN[m][side].split(' ').includes(k))?1:hp.some(m=>MUSN[m][side].split(' ').includes(k))?2:0,h=ks.map(k=>`<path class="m${cl(k)}" d="${BP[k]}"/>`).join('');
+    return `<div><svg viewBox="6 0 88 212" aria-hidden="true"><ellipse class="m0" cx="50" cy="13" rx="8.5" ry="10.5"/><path class="m0" d="M45.5 22h9v6h-9z"/><g>${h}</g><g transform="translate(100 0) scale(-1 1)">${h}</g></svg>${side===1?'Voor':'Achter'}</div>`};
+  return `<div class="bfig">${fig(FIGV,1)}${fig(FIGA,2)}</div><div class="bleg"><span><i class="m1"></i>${names(a)}</span>${hp.length?`<span><i class="m2"></i><span>${names(hp)}<small>helpt mee</small></span></span>`:''}</div>`;
+}
 // vervangers per oefening: dezelfde beweging met ander materiaal, beste eerst
 const ALT={
  'incline-bb':['db-incline-hammer','db-bench','machine-press','cable-fly','pushup'],
@@ -626,7 +676,8 @@ function card(it,i){
    <div class="sets">${rows.map((s,j)=>`<div class="srow${s.d?' on':''}"><button class="sval" data-a="input" data-i="${i}"><span>Set ${j+1}</span><b>${esc(fset(s))}</b></button><button class="chk2" data-a="tick" data-i="${i}" data-j="${j}" aria-label="Set ${j+1} ${s.d?'niet meer afvinken':'afvinken'}" aria-pressed="${s.d}">&#10003;</button></div>`).join('')}</div>`;
   return `<article class="card">
   <div class="hd2">${ttlH(e,i,false)}<button class="more" data-a="more" data-i="${i}" aria-label="Meer opties">${dots}</button></div>
-  <div class="mg" style="margin:-4px 0 4px">${esc(e.m)}</div>${note?`<p class="note2">${esc(note)}</p>`:''}
+  ${note?`<p class="note2">${esc(note)}</p>`:''}
+  ${bodyFig(e)}
   ${body}
  </article>`;
 }
@@ -1076,8 +1127,8 @@ function renderExs(m){
    ${!exAll&&a.length>XTOP?`<button class="big tint" data-a="xall" style="margin-top:16px">Toon alle ${a.length} oefeningen</button>`:''}`;
 }
 function progress(id){
-  const q=exRuns()[id],known=allEx().find(x=>x.id===id),e={n:known?.n||q?.n||id};
-  if(!q?.pts.length)return sheet('Voortgang: '+e.n,'<p class="empty" style="padding:16px">Nog geen afgeronde sessies met deze oefening.</p>');
+  const q=exRuns()[id],known=allEx().find(x=>x.id===id),e={n:known?.n||q?.n||id},fg=known?bodyFig(known):'',mus=fg&&`<p class="hd">Spieren</p><div class="group" style="padding:14px 12px">${fg}</div>`;
+  if(!q?.pts.length)return sheet('Voortgang: '+e.n,`<p class="empty" style="padding:16px">Nog geen afgeronde sessies met deze oefening.</p>${mus}`);
   const runs=q.pts,useKg=q.k==='kg',useSec=q.k==='sec',val=r=>r.v,unit=q.unit,f=v=>String(v).replace('.',',')+unit;
   const vs=runs.map(val),best=Math.max(...vs),bi=vs.lastIndexOf(best),lastV=vs[vs.length-1];
   const pts=runs.slice(-12),pv=vs.slice(-12),lo=Math.min(...pv),hi=Math.max(...pv),W=300,H=110,P=14;
@@ -1087,6 +1138,7 @@ function progress(id){
   sheet('Voortgang: '+e.n,`<div class="pr"><div><small>Record</small><b>${esc(f(best))}</b><small>${esc(d(runs[bi].ts))}</small></div><div><small>Laatste keer</small><b>${esc(f(lastV))}</b><small>${esc(d(runs[runs.length-1].ts))}</small></div></div>
    <div class="group" style="padding:10px 12px"><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Verloop ${useKg?'gewicht':useSec?'seconden':'reps'}"><polyline points="${poly}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${pv.map((v,k)=>{const[x,y]=xy(v,k);return `<circle cx="${x}" cy="${y}" r="${v===best?5:3.5}" fill="${v===best?'var(--green)':'var(--blue)'}"/>`}).join('')}</svg>
    <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>${esc(d(pts[0].ts))}</span><span>Hoogste ${useKg?'gewicht':useSec?'tijd':'aantal reps'} per keer</span><span>${esc(d(pts[pts.length-1].ts))}</span></div></div>
+   ${mus}
    <p class="hd">Laatste keren</p><div class="group">${runs.slice(-10).reverse().map(r=>`<div class="rowb" style="display:block"><div style="font-weight:600">${esc(fdate(r.ts,true))}</div><small>${r.sets.map(s=>s.sec?s.sec+' s':esc(fset(s))).join(' · ')}</small></div>`).join('')}</div>`);
 }
 // ---- notitie per oefening ----
