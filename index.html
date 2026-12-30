@@ -153,8 +153,8 @@ h3{font-size:20px;line-height:1.2;font-weight:600;margin:6px 0 4px}
 /* menu onderin */
 #mn{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--mat);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom);display:none}
 #mn.on{display:block}
-#mn .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-#mn button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;font-size:12px;font-weight:600;color:var(--mute)}
+#mn .wrap{display:grid;padding:0 6px;grid-template-columns:repeat(5,minmax(0,1fr))}
+#mn button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;font-size:11px;font-weight:600;color:var(--mute)}
 #mn button[aria-current]{color:var(--blue)}
 #mn svg{width:24px;height:24px}
 .xr{display:grid;grid-template-columns:minmax(0,1fr) 64px auto;align-items:center;gap:12px}
@@ -273,6 +273,30 @@ summary{cursor:pointer;font-weight:500;color:var(--blue)}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;margin-top:6px}
 .chk input{width:22px;height:22px;accent-color:var(--blue)}
 .menu{background:var(--card);border-radius:12px;overflow:hidden}
+#md{position:fixed;inset:0;z-index:8;background:#000;color:#fff;display:none;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+#md.on{display:flex}
+.mdm{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.mdh,.mdn{min-height:24px;color:#98989f}
+.mdr{position:relative;width:min(70vw,45vh,300px);aspect-ratio:1;display:grid;place-items:center}
+.mdr svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.mdr circle{fill:none;stroke:#2c2c2e;stroke-width:3}
+#mdC{stroke:#5e9c94;stroke-dasharray:0 100}
+.mdt{font-size:64px;font-weight:200;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.mdb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:520px;width:100%;margin:0 auto}
+.mdb .big{background:#1c1c1e;color:#d1d1d6}
+.mdp{display:flex;align-items:center;justify-content:space-between}
+.mdp button{width:52px;height:52px;border-radius:50%;background:var(--fill);color:var(--blue);font-size:26px}
+.mdp div{text-align:center}.mdp b{display:block;font-size:56px;font-weight:300;line-height:1.1;font-variant-numeric:tabular-nums}.mdp span{color:var(--mute);font-size:15px}
+#mdI{width:100%;height:44px;margin:8px 0 0;accent-color:var(--blue)}
+.mdl{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
+.mdst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mdst div{background:var(--card);border-radius:12px;padding:12px 6px;text-align:center}.mdst b{display:block;font-size:18px;font-variant-numeric:tabular-nums}.mdst small{color:var(--mute);font-size:13px}
+.mdx{font-weight:600;font-variant-numeric:tabular-nums}
+.mds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:16px 0 8px}
+.mds button{min-height:52px;border-radius:12px;background:var(--card);font-size:19px;font-weight:600}
+.mds button[aria-pressed=true]{background:var(--blue);color:#fff}
+#mdOk:disabled{opacity:.4}
+.mdq{display:grid;gap:8px;margin-top:16px}
 #toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:var(--mat);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 8px 30px rgb(0 0 0/.18);padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90%;text-align:center}
 #toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -281,7 +305,7 @@ summary{cursor:pointer;font-weight:500;color:var(--blue)}
 <body>
 <nav><div class="wrap"><span id="navL" style="min-width:88px"></span><span class="t" id="navT"></span><span id="navR" style="min-width:88px;display:flex;justify-content:flex-end"></span></div></nav>
 <main id="mainW"><div class="wrap" id="main"></div></main>
-<div id="mn" role="navigation" aria-label="Menu"><div class="wrap"><button data-a="home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>Trainingen</button><button data-a="exs" data-v="exs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-5M12 20v-9M19 20V5"/></svg>Oefeningen</button><button data-a="body" data-v="body"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M5 15l5-5 4 3 6-7"/></svg>Metingen</button><button data-a="food" data-v="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-1.5-1.6-7-2-7 4.5C5 16.500 8 21 10 21c.8 0 1.200-.5 2-.5s1.200.5 2 .5c2 0 5-4.500 5-9.500C19 5 13.500 5.400 12 7zM12 7c0-2 1-3.500 3-4"/></svg>Voeding</button></div></div>
+<div id="mn" role="navigation" aria-label="Menu"><div class="wrap"><button data-a="home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>Trainingen</button><button data-a="exs" data-v="exs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-5M12 20v-9M19 20V5"/></svg>Oefeningen</button><button data-a="body" data-v="body"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M5 15l5-5 4 3 6-7"/></svg>Metingen</button><button data-a="food" data-v="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-1.5-1.6-7-2-7 4.5C5 16.500 8 21 10 21c.8 0 1.200-.5 2-.5s1.200.5 2 .5c2 0 5-4.500 5-9.500C19 5 13.500 5.400 12 7zM12 7c0-2 1-3.500 3-4"/></svg>Voeding</button><button data-a="medi" data-v="medi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5c-2.500 2.500-3.500 5-3.500 7.500S9.500 17.500 12 19c2.500-1.500 3.500-4 3.500-6.500S14.500 7.500 12 5zM8.500 11C6.500 10 4.500 9.800 3 10c.3 5 3.500 9 9 9 5.500 0 8.700-4 9-9-1.500-.2-3.500 0-5.500 1"/></svg>Meditatie</button></div></div>
 <div id="tb"><div class="wrap" id="tbi"></div></div>
 <div id="ov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="grab"></div><div class="sh"><h4 id="shT"></h4><button class="x" id="shX" aria-label="Sluiten">&#x2715;</button></div><div id="shB"></div></div></div>
 <div id="pl" role="dialog" aria-modal="true" aria-label="Intervalklok">
@@ -292,6 +316,7 @@ summary{cursor:pointer;font-weight:500;color:var(--blue)}
 <div id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="voeding.js"></script>
+<script src="meditatie.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
@@ -686,12 +711,13 @@ function erow(it,i,n){const e=ex(it.ex);
   return `<div class="erow"><button class="minus" data-a="del" data-i="${i}" aria-label="Verwijder ${esc(e.n)}">&#8722;</button><span class="lbl" style="--c:${MG[e.m]||'#8e8e93'}">${esc(e.n)}<small>${esc(e.m)}${it.opt?' · optioneel':''}</small></span>
    <button class="ud" data-a="up" data-i="${i}" ${i?'':'disabled'} aria-label="Omhoog">&#9650;</button><button class="ud" data-a="down" data-i="${i}" ${i<n-1?'':'disabled'} aria-label="Omlaag">&#9660;</button></div>`}
 
-function drawMenu(on){$('mn').classList.toggle('on',on);$('mn').querySelectorAll('button').forEach(b=>{if(b.dataset.v===(['body','exs','food'].includes(view)?view:'home'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
+function drawMenu(on){$('mn').classList.toggle('on',on);$('mn').querySelectorAll('button').forEach(b=>{if(b.dataset.v===(['body','exs','food','medi'].includes(view)?view:'home'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
 function render(){
   if(sbOn&&!user)return renderLogin();
   const m=$('main');$('navR').innerHTML='';$('mainW').className='s';drawMenu(view!=='session');
   $('tb').classList.toggle('on',view==='session');
   if(view==='food')return food.draw(m);
+  if(view==='medi')return medi.draw(m);
   if(view==='body')return renderBody(m);
   if(view==='exs')return renderExs(m);
   if(view==='hist'){
@@ -1225,13 +1251,13 @@ function exportSheet(){
   sheet('Exporteren en back-up',`<p class="meta" style="margin:0 0 12px">${hist.length} afgeronde ${hist.length===1?'sessie':'sessies'}. Op je iPhone kies je daarna bijvoorbeeld Bewaar in Bestanden of Mail.</p>
    <div class="menu">
     <button class="rowb" id="xcsv"><span class="lbl">Trainingen als CSV<small>Opent in Excel of Numbers, een regel per set</small></span><span class="chev">&#8250;</span></button>
-    <button class="rowb" id="xjson"><span class="lbl">Volledige back-up<small>Programma, video's, notities, metingen, voeding en alle sessies (JSON)</small></span><span class="chev">&#8250;</span></button>
+    <button class="rowb" id="xjson"><span class="lbl">Volledige back-up<small>Programma, video's, notities, metingen, voeding, meditaties en alle sessies (JSON)</small></span><span class="chev">&#8250;</span></button>
    </div>
    <p class="hd">Terugzetten</p>
    <div class="menu"><label class="rowb" for="ximp" style="cursor:pointer"><span class="lbl">Back-up terugzetten<small>Voegt sessies uit een back-up toe en zet het programma terug</small></span><span class="chev">&#8250;</span></label></div>
    <input type="file" id="ximp" accept=".json,application/json" style="display:none">`,()=>{
     $('xcsv').onclick=()=>saveFile('trainingen-'+today()+'.csv',csvText(),'text/csv');
-    $('xjson').onclick=()=>saveFile('training-backup-'+today()+'.json',JSON.stringify({app:'gym-training',v:1,exported:new Date().toISOString(),prog,hist,last,body,food:food.dump()},null,1),'application/json');
+    $('xjson').onclick=()=>saveFile('training-backup-'+today()+'.json',JSON.stringify({app:'gym-training',v:1,exported:new Date().toISOString(),prog,hist,last,body,food:food.dump(),medi:medi.dump()},null,1),'application/json');
     $('ximp').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;let d;try{d=JSON.parse(await f.text())}catch{return toast('Dit bestand kan ik niet lezen')}
       if(d?.app!=='gym-training'||!Array.isArray(d.hist))return toast('Dit is geen back-up van deze app');
       const nb=(Array.isArray(d.body)?d.body:[]).map(cleanBody).filter(o=>o&&!body.some(x=>x.id===o.id)),mt=n=>n+(n===1?' meting':' metingen');
@@ -1240,7 +1266,7 @@ function exportSheet(){
       const nw=d.hist.filter(h=>h?.id&&!hist.some(x=>x.id===h.id));
       ask('Back-up terugzetten?',`${nw.length} ${nw.length===1?'sessie wordt':'sessies worden'} toegevoegd${nb.length?', net als '+mt(nb.length):''} en je programma, video's en notities worden vervangen door die uit de back-up.`,'Terugzetten',()=>{
         if(d.prog?.days){prog={custom:[],...d.prog};ensure(prog);saveProg()}
-        nb.forEach(putBody);food.restore(d.food);
+        nb.forEach(putBody);food.restore(d.food);medi.restore(d.medi);
         for(const h of nw){hist.push(h);put('sessions/'+h.id,h)}hist.sort((a,b)=>b.ts-a.ts);ls.set('gym.hist',hist);
         for(const k in d.last||{}){const v=d.last[k];if(v?.ex&&(!last[k]||(v.ts||0)>(last[k].ts||0))){last[k]=v;put('last/'+k,v)}}ls.set('gym.last',last);
         render();toast('Back-up teruggezet: '+nw.length+(nw.length===1?' sessie':' sessies')+' toegevoegd');});
@@ -1249,6 +1275,8 @@ function exportSheet(){
 }
 // tab Voeding staat in voeding.js en gebruikt dezelfde opslag, sync en vensters
 const food=window.Voeding({ls,esc,num,uid,$,put,del,sheet,close,ask,toast,render,today,setOnClose:f=>{onClose=f},isOpen:()=>ov.classList.contains('on'),weight:()=>body.find(x=>x.kg!=null)?.kg});
+// tab Meditatie staat in meditatie.js
+const medi=window.Meditatie({ls,uid,$,put,del,sheet,close,ask,toast,render});
 function saveSession(){
   active.items.forEach(syncLog);const done=active.items.filter(i=>i.log&&i.log.length);
   if(!done.length){toast('Vink eerst minstens een set af');return}
@@ -1268,6 +1296,8 @@ document.body.addEventListener('click',ev=>{
   if(a==='push')return pushSheet();
   if(a==='food')return go('food');
   if(food.click(a,t))return;
+  if(a==='medi')return go('medi');
+  if(medi.click(a,t))return;
   if(a==='body')return go('body');
   if(a==='exs'){exAll=false;return go('exs')}
   if(a==='xall'){exAll=true;return render()}
@@ -1334,7 +1364,7 @@ async function pull(n=0){
   last=L;hist=H.sort((a,b)=>b.ts-a.ts);
   body=B.sort((a,b)=>b.ts-a.ts);ls.set('gym.body',body);
   ls.set('gym.last',last);ls.set('gym.hist',hist);
-  food.pull(rows,pending);
+  food.pull(rows,pending);medi.pull(rows,pending);
   if(!ov.classList.contains('on'))render();else setSync('');
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)pull()});
@@ -1347,6 +1377,7 @@ if(sb){
   });
   sb.auth.getSession().then(({data})=>{user=data.session?.user||null;render();if(user){pull();pushCheck()}});
 }else render();
+medi.revive();
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));
 }
