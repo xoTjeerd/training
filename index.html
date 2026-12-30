@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <title>Health HQ</title>
+<script src="thema.js"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f2f2f7,#000000);--card:light-dark(#ffffff,#1c1c1e);--ink:light-dark(#000000,#ffffff);--mute:light-dark(#6e6e73,#98989f);
@@ -20,7 +21,7 @@
 --red:light-dark(#ff3b30,#ff453a);--mat:light-dark(#f9f9fbd9,#1c1c1ed9)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0}
+html,body{margin:0}html{background:var(--bg)}
 body{background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;letter-spacing:-.01em;overflow-x:clip}
 button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer;border:0;background:none}
@@ -245,7 +246,7 @@ h3{font-size:20px;line-height:1.2;font-weight:600;margin:6px 0 4px}
 /* sheet */
 #ov{position:fixed;inset:0;background:rgb(0 0 0/.4);display:none;align-items:flex-end;justify-content:center;z-index:10}
 #ov.on{display:flex}
-.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92%;overflow:auto;border-radius:14px 14px 0 0;padding:8px 16px 32px}
+.sheet{background:var(--bg);color:var(--ink);width:100%;max-width:640px;max-height:92%;overflow:auto;border-radius:14px 14px 0 0;padding:8px 16px 32px}
 .grab{width:36px;height:5px;border-radius:3px;background:var(--sep);margin:0 auto 8px}
 .sh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .sh h4{font-size:20px;font-weight:700;margin:0;flex:1;line-height:1.2}
@@ -273,17 +274,18 @@ summary{cursor:pointer;font-weight:500;color:var(--blue)}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;margin-top:6px}
 .chk input{width:22px;height:22px;accent-color:var(--blue)}
 .menu{background:var(--card);border-radius:12px;overflow:hidden}
-#md{position:fixed;inset:0;z-index:8;background:#000;color:#fff;display:none;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+#md{position:fixed;inset:0;z-index:8;color-scheme:dark;background:var(--bg);color:var(--ink);overflow:auto;display:none;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
 #md.on{display:flex}
 .mdm{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
-.mdh,.mdn{min-height:24px;color:#98989f}
+.mdh,.mdn{min-height:24px;color:var(--mute)}
 .mdr{position:relative;width:min(70vw,45vh,300px);aspect-ratio:1;display:grid;place-items:center}
 .mdr svg{position:absolute;inset:0;transform:rotate(-90deg)}
-.mdr circle{fill:none;stroke:#2c2c2e;stroke-width:3}
-#mdC{stroke:#5e9c94;stroke-dasharray:0 100}
+.mdr circle{fill:none;stroke:var(--fill);stroke-width:3}
+#mdC{stroke:var(--blue);stroke-dasharray:0 100}
 .mdt{font-size:64px;font-weight:200;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 .mdb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:520px;width:100%;margin:0 auto}
-.mdb .big{background:#1c1c1e;color:#d1d1d6}
+.mdb .big{background:var(--card);color:var(--ink)}
+body:has(#md.on) #ov{color-scheme:dark}
 .mdp{display:flex;align-items:center;justify-content:space-between}
 .mdp button{width:52px;height:52px;border-radius:50%;background:var(--fill);color:var(--blue);font-size:26px}
 .mdp div{text-align:center}.mdp b{display:block;font-size:56px;font-weight:300;line-height:1.1;font-variant-numeric:tabular-nums}.mdp span{color:var(--mute);font-size:15px}
@@ -292,9 +294,21 @@ summary{cursor:pointer;font-weight:500;color:var(--blue)}
 .mdst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .mdst div{background:var(--card);border-radius:12px;padding:12px 6px;text-align:center}.mdst b{display:block;font-size:18px;font-variant-numeric:tabular-nums}.mdst small{color:var(--mute);font-size:13px}
 .mdx{font-weight:600;font-variant-numeric:tabular-nums}
-.mds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:16px 0 8px}
-.mds button{min-height:52px;border-radius:12px;background:var(--card);font-size:19px;font-weight:600}
-.mds button[aria-pressed=true]{background:var(--blue);color:#fff}
+#md.rate>.mdm,#md.rate>.mdb{display:none}
+#mdF{display:none;flex-direction:column;flex:1;max-width:520px;width:100%;margin:0 auto}
+#md.rate #mdF{display:flex}
+#mdF .x{align-self:flex-end}
+#mdF h2{font-size:28px;line-height:1.2;margin:8px 0 2px;text-align:center}
+#mdF>.meta{text-align:center}
+.mds{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));height:160px;margin:28px 0 6px;touch-action:none}
+.mds button{display:flex;align-items:flex-end;padding:0 4px;border-radius:6px}
+.mds i{width:100%;border-radius:6px;background:var(--fill)}
+.mds .on i{background:var(--blue)}
+.mdv{text-align:center;font-size:56px;font-weight:300;line-height:1.1;margin:10px 0 16px;font-variant-numeric:tabular-nums}
+#mdF label{font-size:13px;color:var(--mute);margin:0 0 6px}
+#mdF textarea{width:100%;min-height:104px;border:0;border-radius:12px;background:var(--card);color:var(--ink);padding:12px;font:inherit;resize:none}
+#mdF .mdz{margin-top:auto;padding-top:20px;display:grid;gap:8px}
+.rowb small.mdo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mdOk:disabled{opacity:.4}
 .mdq{display:grid;gap:8px;margin-top:16px}
 #toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:var(--mat);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 8px 30px rgb(0 0 0/.18);padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90%;text-align:center}
@@ -755,6 +769,7 @@ function render(){
    <div class="group">${hist.length?hist.map((h,k)=>`<button class="rowb" data-a="hopen" data-i="${k}"><span class="lbl">${esc(sname(h))}<small>${dayL(h)}${h.items.length} ${h.items.length===1?'oefening':'oefeningen'}${h.dur?' · '+fdur(h.dur):''}</small></span><span class="chev">&#8250;</span></button>`).join('')
      :'<p class="empty" style="padding:16px">Nog geen afgeronde sessies.</p>'}</div>
    ${user?`<p class="hd">Rusttimer</p><div class="group"><button class="rowb" data-a="push"><span class="lbl">Melding bij einde rust<small>${pushOn()?'Staat aan, ook als je telefoon vergrendeld is':'Staat uit'}</small></span><span class="chev">&#8250;</span></button></div>`:''}
+   <p class="hd">Weergave</p><div class="group"><button class="rowb" data-a="theme"><span class="lbl">${THN[Thema.get()][0]}<small>${THN[Thema.get()][1]}</small></span><span class="chev">&#8250;</span></button></div>
    <p class="note"><button class="nb" style="display:inline-flex;min-height:44px" data-a="export">Exporteren en back-up</button></p>
    <p class="note" id="syncNote">${esc(noteText())}</p>
    ${user?'<p class="note"><button class="nb" style="display:inline-flex;min-height:44px" data-a="logout">Uitloggen</button></p>':''}`;
@@ -865,6 +880,10 @@ let downOnOv=false;ov.addEventListener('pointerdown',e=>{downOnOv=e.target===ov}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))close()});
 function ask(title,text,yes,fn){sheet(title,`<p style="margin:0">${esc(text)}</p><div class="row2"><button class="big tint" id="cNo">Annuleer</button><button class="big" id="cYes" style="background:var(--red)">${esc(yes)}</button></div>`,()=>{$('cNo').onclick=close;$('cYes').onclick=()=>{close();fn()}})}
 
+const THN={auto:['Automatisch','Donker na zonsondergang'],light:['Licht','Altijd licht'],dark:['Donker','Altijd donker']};
+function themeSheet(){const hm=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}),z=Thema.sun(Date.now());
+  sheet('Weergave',`<div class="menu">${Object.entries(THN).map(([k,[n,d]])=>`<button class="rowb" data-th="${k}" aria-pressed="${Thema.get()===k}"><span class="lbl">${n}<small>${k==='auto'?`Vandaag donker vanaf ${hm(z.down)} en tot ${hm(z.up)}`:d}</small></span>${Thema.get()===k?'<span class="ok" aria-hidden="true">&#10003;</span>':''}</button>`).join('')}</div><p class="note">Staat je iPhone zelf op donker, dan is Automatisch ook overdag donker.</p>`,b=>{
+    b.addEventListener('click',ev=>{const t=ev.target.closest('[data-th]');if(!t)return;Thema.set(t.dataset.th);close();render()})})}
 function menu(){
   sheet('Menu',`<div class="menu">
    <button class="rowb" data-m="home"><span class="lbl">Home</span><span class="chev">&#8250;</span></button>
@@ -1276,7 +1295,7 @@ function exportSheet(){
 // tab Voeding staat in voeding.js en gebruikt dezelfde opslag, sync en vensters
 const food=window.Voeding({ls,esc,num,uid,$,put,del,sheet,close,ask,toast,render,today,setOnClose:f=>{onClose=f},isOpen:()=>ov.classList.contains('on'),weight:()=>body.find(x=>x.kg!=null)?.kg});
 // tab Meditatie staat in meditatie.js
-const medi=window.Meditatie({ls,uid,$,put,del,sheet,close,ask,toast,render});
+const medi=window.Meditatie({ls,esc,uid,$,put,del,sheet,close,ask,toast,render});
 function saveSession(){
   active.items.forEach(syncLog);const done=active.items.filter(i=>i.log&&i.log.length);
   if(!done.length){toast('Vink eerst minstens een set af');return}
@@ -1294,6 +1313,7 @@ document.body.addEventListener('click',ev=>{
   if(a==='hopen')return hopen(i);
   if(a==='export')return exportSheet();
   if(a==='push')return pushSheet();
+  if(a==='theme')return themeSheet();
   if(a==='food')return go('food');
   if(food.click(a,t))return;
   if(a==='medi')return go('medi');

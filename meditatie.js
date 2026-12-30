@@ -1,8 +1,8 @@
 // tab Meditatie: 1 tot 20 minuten, 3 gongs bij het begin en 2 aan het einde, daarna een score van 1 tot 10
 // opslag: een rij per keer onder medi/<id>, met dezelfde wachtrij als de rest van de app
-window.Meditatie=({ls,uid,$,put,del,sheet,close,ask,toast,render})=>{
+window.Meditatie=({ls,esc,uid,$,put,del,sheet,close,ask,toast,render})=>{
 const clean=o=>{if(!o||typeof o.id!=='string'||!(o.ts>0)||!(o.sec>0&&o.sec<=1200))return null;
-  return{id:o.id,ts:+o.ts,sec:Math.round(o.sec),plan:Math.min(20,Math.max(1,Math.round(o.plan)||Math.ceil(o.sec/60))),score:Number.isInteger(o.score)&&o.score>=1&&o.score<=10?o.score:null}};
+  return{id:o.id,ts:+o.ts,sec:Math.round(o.sec),plan:Math.min(20,Math.max(1,Math.round(o.plan)||Math.ceil(o.sec/60))),score:Number.isInteger(o.score)&&o.score>=1&&o.score<=10?o.score:null,...(typeof o.note==='string'&&o.note.trim()?{note:o.note.trim().slice(0,500)}:{})}};
 const sorted=l=>l.map(clean).filter(Boolean).sort((a,b)=>b.ts-a.ts);
 let list=sorted(ls.get('gym.medi',[])||[]),all=false;
 let min=Math.min(20,Math.max(1,Math.round(ls.get('gym.medimin',10))||10));
@@ -53,11 +53,11 @@ const store=()=>ls.set('gym.medirun',run);
 const wake=()=>{try{if(!wl&&!document.hidden)navigator.wakeLock?.request('screen').then(w=>{if(!run)return w.release();wl=w;w.addEventListener('release',()=>{if(wl===w)wl=null})}).catch(()=>{})}catch{}};
 const wakeOff=()=>{const w=wl;wl=null;try{w?.release()?.catch?.(()=>{})}catch{}};
 function build(){if(el)return;el=document.createElement('div');el.id='md';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Meditatie');
-  el.innerHTML='<div class="mdm"><div class="mdh" id="mdH"></div><div class="mdr"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94"/><circle id="mdC" cx="100" cy="100" r="94" pathLength="100"/></svg><div class="mdt" id="mdT" role="timer"></div></div><div class="mdn" id="mdN"></div></div><div class="mdb"><button class="big" id="mdP"></button><button class="big" id="mdS">Stop</button></div>';
+  el.innerHTML='<div class="mdm"><div class="mdh" id="mdH"></div><div class="mdr"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94"/><circle id="mdC" cx="100" cy="100" r="94" pathLength="100"/></svg><div class="mdt" id="mdT" role="timer"></div></div><div class="mdn" id="mdN"></div></div><div class="mdb"><button class="big" id="mdP"></button><button class="big" id="mdS">Stop</button></div><div id="mdF"></div>';
   document.body.append(el);
   el.addEventListener('pointerdown',()=>{if(run&&!run.paused&&au?.paused)play()});
   $('mdP').onclick=()=>{if(!run)return;run.paused?resume():pause()};$('mdS').onclick=stop}
-function open(){build();el.classList.add('on');document.body.style.overflow='hidden';clearInterval(iv);iv=setInterval(tick,200);wake();tick()}
+function open(){build();el.classList.remove('rate');el.classList.add('on');document.body.style.overflow='hidden';clearInterval(iv);iv=setInterval(tick,200);wake();tick()}
 function shut(){clearInterval(iv);iv=null;run=null;store();wakeOff();el?.classList.remove('on');document.body.style.overflow=''}
 function start(){if(run)return;run={t0:Date.now(),pt:0,paused:null,plan:min};load();run.t0=syncT=Date.now();play();store();open()}
 function pause(){if(!run||run.paused||Date.now()<startAt())return;run.paused=Date.now();store();au?.pause();try{navigator.mediaSession.playbackState='paused'}catch{}tick()}
@@ -81,16 +81,27 @@ function stop(){if(!run)return;
     b.addEventListener('click',ev=>{const q=ev.target.closest('[data-q]')?.dataset.q;if(!q)return;close();if(q==='go')return resume();
       const o={id:'m'+run.t0+uid(),ts:run.t0+LEAD,sec:s,plan:run.plan,score:null};shut();quietNow();if(q==='save'){save(o);render();rate(o,true)}})})}
 
-function rate(o,fresh){let sc=o.score;
-  sheet(fresh?'Hoe ging het?':'Meditatie',`<p class="meta">${fresh?mins(o.sec)+' gemediteerd':when(o.ts)+' · '+mins(o.sec)}</p>
-   <div class="mds" role="group" aria-label="Score van 1 tot 10">${Array.from({length:10},(_,i)=>`<button data-s="${i+1}" aria-pressed="${sc===i+1}">${i+1}</button>`).join('')}</div>
-   <div class="mdl"><span>Onrustig</span><span>Heel goed</span></div>
-   <button class="big" id="mdOk" style="margin-top:16px" ${sc?'':'disabled'}>Opslaan</button>
-   ${fresh?'<button class="big tint" id="mdNo" style="margin-top:8px">Zonder score</button>':'<button class="big tint" id="mdDel" style="margin-top:8px;color:var(--red)">Verwijderen</button>'}`,b=>{
-    b.addEventListener('click',ev=>{const t=ev.target.closest('[data-s]');if(!t)return;sc=+t.dataset.s;b.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===t));$('mdOk').disabled=false});
-    $('mdOk').onclick=()=>{save({...o,score:sc});close();render();toast('Score opgeslagen')};
-    if(fresh)$('mdNo').onclick=close;
-    else $('mdDel').onclick=()=>ask('Meditatie verwijderen?',when(o.ts)+', '+mins(o.sec)+'.','Verwijder',()=>{list=list.filter(x=>x.id!==o.id);keep();del('medi/'+o.id);render();toast('Verwijderd')})})}
+// score en notitie, op hetzelfde donkere scherm als de meditatie; ook om later iets te wijzigen
+function rate(o,fresh){let sc=o.score;build();
+  const f=$('mdF');f.innerHTML=`<button class="x" id="mdX" aria-label="Sluiten">&#x2715;</button><h2>${fresh?'Hoe ging het?':'Meditatie'}</h2><p class="meta">${fresh?mins(o.sec)+' gemediteerd':when(o.ts)+' · '+mins(o.sec)}</p>
+   <div class="mds" id="mdG" role="group" aria-label="Score van 1 tot 10">${Array.from({length:10},(_,i)=>`<button data-s="${i+1}" aria-label="${i+1}"><i style="height:${10+9*(i+1)}%"></i></button>`).join('')}</div>
+   <div class="mdl"><span>Onrustig</span><span>Heel goed</span></div><div class="mdv" id="mdW" aria-live="polite"></div>
+   <label for="mdO">Notitie (mag leeg blijven)</label><textarea id="mdO" maxlength="500" rows="3" placeholder="Wat merkte je?"></textarea>
+   <div class="mdz"><button class="big" id="mdOk">Opslaan</button>${fresh?'<button class="big tint" id="mdNo">Zonder score</button>':'<button class="big tint" id="mdDel" style="color:var(--red)">Verwijderen</button>'}</div>`;
+  const G=$('mdG'),show=()=>{G.querySelectorAll('button').forEach(b=>{const n=+b.dataset.s;b.classList.toggle('on',n<=(sc||0));b.setAttribute('aria-pressed',n===sc)});$('mdW').textContent=sc||'–';$('mdOk').disabled=fresh&&!sc};
+  const shutF=()=>{el.classList.remove('on','rate');f.innerHTML='';document.body.style.overflow='';render()};
+  const done=(score,msg)=>{const{note:_,...r}=o;save(clean({...r,score,note:$('mdO').value}));shutF();if(msg)toast(msg)};
+  $('mdO').value=o.note||'';show();
+  // tikken of met je vinger over de balken schuiven
+  const at=ev=>{const r=G.getBoundingClientRect();sc=Math.min(10,Math.max(1,Math.ceil((ev.clientX-r.left)/r.width*10)));show()};let drag=false;
+  G.onpointerdown=ev=>{drag=true;try{G.setPointerCapture(ev.pointerId)}catch{}at(ev)};G.onpointermove=ev=>{if(drag)at(ev)};G.onpointerup=G.onpointercancel=()=>{drag=false};
+  G.onclick=ev=>{const b=ev.target.closest('[data-s]');if(b&&!ev.detail){sc=+b.dataset.s;show()}}; // toetsenbord en VoiceOver
+  $('mdOk').onclick=()=>done(sc,'Opgeslagen');
+  // bij een nieuwe meditatie blijft een getypte notitie altijd bewaard
+  $('mdX').onclick=()=>fresh?done(null,$('mdO').value.trim()?'Notitie opgeslagen':''):shutF();
+  if(fresh)$('mdNo').onclick=$('mdX').onclick;
+  else $('mdDel').onclick=()=>ask('Meditatie verwijderen?',when(o.ts)+', '+mins(o.sec)+'.','Verwijder',()=>{list=list.filter(x=>x.id!==o.id);keep();del('medi/'+o.id);shutF();toast('Verwijderd')});
+  el.classList.add('on','rate');el.scrollTop=0;document.body.style.overflow='hidden'}
 
 function draw(m){
   const w=list.filter(x=>x.ts>=weekStart()),sum=l=>l.reduce((a,x)=>a+x.sec,0),sc=list.filter(x=>x.score),avg=sc.length?(sc.reduce((a,x)=>a+x.score,0)/sc.length).toFixed(1).replace('.',','):'–';
@@ -101,7 +112,7 @@ function draw(m){
     <input type="range" id="mdI" min="1" max="20" step="1" value="${min}" aria-label="Aantal minuten"><div class="mdl"><span>1</span><span>20</span></div>
     <button class="big" data-a="mdgo" style="margin-top:14px">Start</button></div>
    <div class="mdst"><div><b>${list.length}</b><small>keer</small></div><div><b>${tot(sum(list))}</b><small>totaal</small></div><div><b>${avg}</b><small>gem. score</small></div></div>
-   <p class="hd">Geschiedenis</p><div class="group">${shown.map(x=>`<button class="rowb" data-a="mdopen" data-id="${x.id.replace(/[^\w-]/g,'')}"><span class="lbl">${mins(x.sec)}<small>${when(x.ts)}</small></span>${x.score?`<span class="mdx" aria-label="Score ${x.score}">${x.score}</span>`:'<span class="meta">Geen score</span>'}<span class="chev">&#8250;</span></button>`).join('')||'<p class="empty" style="padding:16px">Nog geen meditaties.</p>'}</div>
+   <p class="hd">Geschiedenis</p><div class="group">${shown.map(x=>`<button class="rowb" data-a="mdopen" data-id="${x.id.replace(/[^\w-]/g,'')}"><span class="lbl">${mins(x.sec)}<small>${when(x.ts)}</small>${x.note?`<small class="mdo">${esc(x.note)}</small>`:''}</span>${x.score?`<span class="mdx" aria-label="Score ${x.score}">${x.score}</span>`:'<span class="meta">Geen score</span>'}<span class="chev">&#8250;</span></button>`).join('')||'<p class="empty" style="padding:16px">Nog geen meditaties.</p>'}</div>
    ${list.length>shown.length?'<button class="big tint" data-a="mdall" style="margin-top:12px">Toon alles</button>':''}`;
   $('mdI').oninput=ev=>setMin(+ev.target.value)}
 function setMin(n){min=Math.min(20,Math.max(1,n));ls.set('gym.medimin',min);$('mdV').textContent=min;$('mdU').textContent=min===1?'minuut':'minuten';if(+$('mdI').value!==min)$('mdI').value=min}
