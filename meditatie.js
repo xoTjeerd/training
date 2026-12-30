@@ -1,4 +1,4 @@
-// tab Meditatie: 1 tot 20 minuten, gong bij begin en einde, daarna een score van 1 tot 10
+// tab Meditatie: 1 tot 20 minuten, 3 gongs bij het begin en 2 aan het einde, daarna een score van 1 tot 10
 // opslag: een rij per keer onder medi/<id>, met dezelfde wachtrij als de rest van de app
 window.Meditatie=({ls,uid,$,put,del,sheet,close,ask,toast,render})=>{
 const clean=o=>{if(!o||typeof o.id!=='string'||!(o.ts>0)||!(o.sec>0&&o.sec<=1200))return null;
@@ -14,23 +14,37 @@ const tot=s=>{const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' u
 const when=ts=>new Date(ts).toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short',...(new Date(ts).getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})+' · '+new Date(ts).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
 const weekStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getTime()};
 
-// ---- geluid: een klankschaal, opgebouwd uit boventonen die langzaam uitsterven ----
-let ac=null,out=null,gongAt=0,offT;
+// ---- geluid: de hele meditatie is een geluidsspoor (aftellen, 3 gongs, stilte, 2 gongs) ----
+// iOS zet een webapp stil bij een vergrendeld scherm, maar een spoor dat al speelt loopt door, net als muziek
+const RATE=8000,TAIL=15,GAP=5,BEGIN=3,END=2; // hoogste boventoon is 1411 Hz, dus 8000 per seconde is genoeg
+let au=null,url=null,offT,syncT=0,one=null;
 const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}};
-const acOn=()=>{clearTimeout(offT);session('playback');try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()?.catch?.(()=>{})}catch{}};
-// na de laatste gong uitklinken en dan het geluid weer vrijgeven
-const acOff=ms=>{clearTimeout(offT);offT=setTimeout(()=>{if(run)return;mute();try{ac?.suspend?.()?.catch?.(()=>{})}catch{}session('ambient')},ms)};
-const mute=()=>{try{out?.disconnect()}catch{}out=null;gongAt=0};
-function gong(wait=0){try{if(!ac)return;
-  const m=ac.createGain(),c=ac.createDynamicsCompressor(),t=ac.currentTime+Math.max(.03,wait);m.gain.value=.5;m.connect(c).connect(ac.destination);
-  [[1,.55,15],[1.006,.4,15],[2.01,.5,12],[2.74,.45,10],[2.755,.3,10],[4.1,.22,6],[5.35,.16,4],[7.2,.08,2]].forEach(([r,v,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=196*r;
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(m);o.start(t);o.stop(t+d+.05)});
-  return{m,t}}catch{}}
-// de eindgong staat vooraf klaar op de klok van het geluid, dus die is op tijd ook als het scherm even hapert
-function plan(){mute();const left=endAt()-Date.now();if(left>0){const g=gong(left/1000);if(g){out=g.m;gongAt=g.t}}}
+// een klankschaal: boventonen die langzaam uitsterven
+function tone(){if(one)return one;one=new Float32Array(TAIL*RATE);
+  for(const [r,v,d] of [[1,.55,15],[1.006,.4,15],[2.01,.5,12],[2.74,.45,10],[2.755,.3,10],[4.1,.22,6],[5.35,.16,4],[7.2,.08,2]]){const w=2*Math.PI*196*r/RATE,k=Math.log(v/.0001)/(d*RATE),n=Math.min(one.length,d*RATE);
+    for(let i=0;i<n;i++)one[i]+=v*Math.exp(-k*i)*Math.sin(w*i)*Math.min(1,i/96)}
+  for(let i=1;i<=RATE;i++)one[one.length-i]*=i/RATE;
+  return one}
+function gongs(n){const g=tone(),x=new Float32Array(((n-1)*GAP+TAIL)*RATE),o=new Int16Array(x.length);let top=0;
+  for(let k=0;k<n;k++)for(let i=0;i<g.length;i++)x[k*GAP*RATE+i]+=g[i];
+  for(const v of x)top=Math.max(top,Math.abs(v));for(let i=0;i<x.length;i++)o[i]=x[i]/top*30000;return o}
+function track(plan){const a=gongs(BEGIN),z=gongs(END),lead=LEAD/1000*RATE,quiet=plan*60*RATE-a.length,len=(lead+a.length+quiet+z.length)*2,h=new DataView(new ArrayBuffer(44));
+  const str=(p,t)=>[...t].forEach((c,i)=>h.setUint8(p+i,c.charCodeAt(0)));
+  str(0,'RIFF');h.setUint32(4,36+len,true);str(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,RATE,true);h.setUint32(28,RATE*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);str(36,'data');h.setUint32(40,len,true);
+  const sec=new Int16Array(RATE),parts=[];for(let q=quiet;q>0;q-=RATE)parts.push(q>=RATE?sec:sec.subarray(0,q));
+  return new Blob([h,new Int16Array(lead),a,...parts,z],{type:'audio/wav'})}
+const quietNow=()=>{clearTimeout(offT);try{au?.pause()}catch{}session('ambient');try{if(navigator.mediaSession){navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none'}}catch{}};
+function load(){clearTimeout(offT);if(!au){au=new Audio();au.preload='auto';au.addEventListener('ended',()=>{if(!run)quietNow()})}
+  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(track(run.plan));au.src=url}
+const spot=()=>(now()-run.t0-run.pt)/1000; // plek in het spoor
+function play(){session('playback');try{const at=spot();if(at>1||au.currentTime>1)au.currentTime=at;au.play()?.catch?.(()=>{})}catch{}
+  try{const ms=navigator.mediaSession;if(ms){ms.metadata=new MediaMetadata({title:'Meditatie',artist:run.plan+(run.plan===1?' minuut':' minuten'),artwork:[{src:'icons/icon-192.png',sizes:'192x192',type:'image/png'}]});ms.playbackState='playing';
+    ms.setActionHandler('play',resume);ms.setActionHandler('pause',pause)}}catch{}}
+// gelijk houden met de klok, bijvoorbeeld na een telefoontje
+function keepUp(){if(!au||run.paused||Date.now()-syncT<3000)return;syncT=Date.now();if(au.paused){if(!au.ended)play()}else if(au.readyState&&Math.abs(au.currentTime-spot())>1.5)au.currentTime=spot()}
 
 // ---- lopende meditatie: tijden staan op het apparaat, zodat hij blijft kloppen als iOS de app afsluit ----
-let run=null,iv=null,wl=null,gonged=false,el=null;
+let run=null,iv=null,wl=null,el=null;
 const LEAD=5000;
 const now=()=>run.paused||Date.now();
 const startAt=()=>run.t0+LEAD+run.pt;
@@ -41,32 +55,31 @@ const wakeOff=()=>{const w=wl;wl=null;try{w?.release()?.catch?.(()=>{})}catch{}}
 function build(){if(el)return;el=document.createElement('div');el.id='md';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Meditatie');
   el.innerHTML='<div class="mdm"><div class="mdh" id="mdH"></div><div class="mdr"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94"/><circle id="mdC" cx="100" cy="100" r="94" pathLength="100"/></svg><div class="mdt" id="mdT" role="timer"></div></div><div class="mdn" id="mdN"></div></div><div class="mdb"><button class="big" id="mdP"></button><button class="big" id="mdS">Stop</button></div>';
   document.body.append(el);
-  el.addEventListener('pointerdown',()=>{if(run&&!run.paused&&ac?.state!=='running'){acOn();if(gonged)plan()}});
+  el.addEventListener('pointerdown',()=>{if(run&&!run.paused&&au?.paused)play()});
   $('mdP').onclick=()=>{if(!run)return;run.paused?resume():pause()};$('mdS').onclick=stop}
 function open(){build();el.classList.add('on');document.body.style.overflow='hidden';clearInterval(iv);iv=setInterval(tick,200);wake();tick()}
 function shut(){clearInterval(iv);iv=null;run=null;store();wakeOff();el?.classList.remove('on');document.body.style.overflow=''}
-function start(){if(run)return;mute();acOn();gonged=false;run={t0:Date.now(),pt:0,paused:null,plan:min};store();open()}
-function pause(){if(!run||run.paused||Date.now()<startAt())return;run.paused=Date.now();store();mute();tick()}
-function resume(){if(!run?.paused)return;run.pt+=Date.now()-run.paused;run.paused=null;store();acOn();plan();wake();tick()}
-function tick(){if(!run)return;const n=now(),pre=startAt()-n;
+function start(){if(run)return;run={t0:Date.now(),pt:0,paused:null,plan:min};load();run.t0=syncT=Date.now();play();store();open()}
+function pause(){if(!run||run.paused||Date.now()<startAt())return;run.paused=Date.now();store();au?.pause();try{navigator.mediaSession.playbackState='paused'}catch{}tick()}
+function resume(){if(!run?.paused)return;run.pt+=Date.now()-run.paused;run.paused=null;store();syncT=Date.now();play();wake();tick()}
+function tick(){if(!run)return;const n=now(),pre=startAt()-n;if(n<endAt())keepUp();
   $('mdP').style.visibility=pre>0?'hidden':'';$('mdP').textContent=run.paused?'Verder':'Pauze';
   if(pre>0){$('mdH').textContent='Ga rustig zitten';$('mdT').textContent=Math.ceil(pre/1000);$('mdN').textContent=run.plan+(run.plan===1?' minuut':' minuten');$('mdC').style.strokeDasharray='0 100';return}
-  if(!gonged){gonged=true;if(pre>-3000)gong();plan()}
   const left=endAt()-n;if(left<=0)return finish();
-  $('mdH').textContent=run.paused?'Gepauzeerd':'';$('mdT').textContent=mm(Math.ceil(left/1000));$('mdN').textContent='';
+  $('mdH').textContent=run.paused?'Gepauzeerd':'';$('mdT').textContent=mm(Math.ceil(left/1000));$('mdN').textContent=!run.paused&&au?.paused?'Tik op het scherm voor geluid':'';
   $('mdC').style.strokeDasharray=(100-left/(run.plan*600))+' 100'}
 function finish(){const late=Date.now()-endAt();
-  // speelde de klaargezette gong niet (geluid stond stil), dan alsnog, maar niet lang na afloop
-  if(!(gongAt&&ac&&ac.state==='running'&&ac.currentTime>=gongAt-.4)){mute();if(late<60000)gong()}
+  // het spoor speelt de eindgongs zelf; stond het stil, dan alsnog, maar niet lang na afloop
+  if(au?.paused&&!au.ended&&late<60000){try{au.currentTime=(LEAD+run.plan*60000)/1000;au.play()?.catch?.(()=>{})}catch{}}
   const o={id:'m'+run.t0+uid(),ts:run.t0+LEAD,sec:run.plan*60,plan:run.plan,score:null};
-  save(o);shut();acOff(16000);render();rate(o,true)}
+  save(o);shut();offT=setTimeout(()=>{if(!run)quietNow()},((END-1)*GAP+TAIL+2)*1000);render();rate(o,true)}
 function stop(){if(!run)return;
   const pre=startAt()-now(),s=Math.floor(-pre/1000);
-  if(pre>0){shut();mute();acOff(0);return}
+  if(pre>0){shut();quietNow();return}
   pause();
   sheet('Meditatie stoppen?',`<p style="margin:0">Je bent ${mm(s)} van de ${run.plan}:00 minuten bezig geweest.</p><div class="mdq">${s>=60?'<button class="big" data-q="save">Stoppen en opslaan</button>':''}<button class="big tint" data-q="go">Verder mediteren</button><button class="big tint" data-q="drop" style="color:var(--red)">Stoppen zonder opslaan</button></div>`,b=>{
     b.addEventListener('click',ev=>{const q=ev.target.closest('[data-q]')?.dataset.q;if(!q)return;close();if(q==='go')return resume();
-      const o={id:'m'+run.t0+uid(),ts:run.t0+LEAD,sec:s,plan:run.plan,score:null};shut();mute();acOff(0);if(q==='save'){save(o);render();rate(o,true)}})})}
+      const o={id:'m'+run.t0+uid(),ts:run.t0+LEAD,sec:s,plan:run.plan,score:null};shut();quietNow();if(q==='save'){save(o);render();rate(o,true)}})})}
 
 function rate(o,fresh){let sc=o.score;
   sheet(fresh?'Hoe ging het?':'Meditatie',`<p class="meta">${fresh?mins(o.sec)+' gemediteerd':when(o.ts)+' · '+mins(o.sec)}</p>
@@ -99,7 +112,7 @@ function click(a,t){
   if(a==='mdopen'){const o=list.find(x=>x.id===t.dataset.id);if(o)rate(o,false);return true}
   return false}
 document.addEventListener('visibilitychange',()=>{if(!run||document.hidden)return;wake();
-  if(!run.paused&&Date.now()<endAt()){try{ac?.resume?.()?.catch?.(()=>{})}catch{}if(gonged)plan()}tick()});
+  syncT=0;tick()});
 function pull(rows,pending){const L=[];
   for(const r of rows)if(r.k.startsWith('medi/')&&!(r.k in pending))L.push(r.v);
   for(const k in pending)if(k.startsWith('medi/')&&!pending[k]?.__del)L.push(pending[k]);
@@ -109,6 +122,6 @@ const restore=d=>{for(const o of sorted(Array.isArray(d)?d:[]))if(!list.some(x=>
 // app opnieuw geopend tijdens een meditatie: verdergaan, of afronden als de tijd intussen voorbij is
 function revive(){const r=ls.get('gym.medirun',null);if(run||!r)return;
   if(!(r.t0>0&&r.t0<=Date.now()&&r.pt>=0&&r.plan>=1&&r.plan<=20)||Date.now()-r.t0>6*36e5)return ls.set('gym.medirun',null);
-  run=r;gonged=Date.now()>=startAt();open()}
+  run=r;if(now()<endAt()){load();if(!run.paused)play()}open()}
 return{draw,click,pull,dump,restore,revive};
 };
