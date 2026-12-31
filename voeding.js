@@ -291,6 +291,24 @@ function overview(){
   const id=open('Dagoverzicht · '+dname(d).replace(/^./,c=>c.toUpperCase()),'<div id="oB"></div>',()=>put2(0));
   fillX(a).then(ok=>{if(id===flow&&$('oB'))put2(ok?1:2)});
 }
+// uit welke producten komen de calorieën, eiwit, koolhydraten of vet van deze dag? hoogste bovenaan
+function source(k){
+  const d=cur,a=itemsOf(d),t=total(a);
+  open('Waar zit het in? · '+dname(d).replace(/^./,c=>c.toUpperCase()),'<div id="sB"></div>',b=>{
+    const show2=()=>{
+      const [,n,u]=NUT.find(x=>x[0]===k),g=goals[k],un=u==='g'?' g':' kcal',val=v=>show(v,k)+un;
+      const rows=a.map(x=>({x,v:amt(x,k)})).sort((q,w)=>w.v-q.v),has=q=>q.v>=(k==='kcal'?.5:.05),yes=rows.filter(has),no=[...new Set(rows.filter(q=>!has(q)).map(q=>q.x.n))];
+      $('sB').innerHTML=`<div class="seg fsg" role="group" aria-label="Kies wat je wilt zien">${NUT.map(([q,l])=>`<button data-k="${q}" aria-pressed="${q===k}">${l}</button>`).join('')}</div>
+       <div class="fk" style="margin:16px 0 0"><b>${val(t[k])}</b><span>${g?'van '+g+un:''}</span></div>
+       ${yes.length?`<div class="group" style="margin-top:12px">${yes.map(({x,v})=>{const pc=v/t[k]*100;return `<div class="fsr"><div><span class="lbl">${esc(x.n)}<small>${esc(recOf(x,x)&&x.s?.[0]?porLbl(x):nl(x.g)+' '+x.u)} · ${mealN(x.m)}</small></span><span class="fnv"><b>${val(v)}</b><small>${pc<1?'minder dan 1':Math.round(pc)}%</small></span></div><div class="bar"><i style="width:${pc}%"></i></div></div>`}).join('')}</div>`:`<p class="empty">${a.length?'Niets in wat je deze dag hebt ingevuld.':'Nog niets ingevuld op deze dag.'}</p>`}
+       ${no.length&&yes.length?`<p class="hd">Geen ${n.toLowerCase()}</p><p class="meta" style="margin:0 16px">${no.map(esc).join(', ')}</p>`:''}
+       <button class="big tint" id="sO" style="margin-top:16px">Alle voedingsstoffen</button>`;
+      $('sO').onclick=overview;
+    };
+    b.addEventListener('click',ev=>{const q=ev.target.closest('[data-k]');if(q){k=q.dataset.k;show2();b.querySelector(`[data-k="${k}"]`).focus()}});
+    show2();
+  });
+}
 function goalSheet(){
   const w=weight();
   open('Dagdoelen',`<p class="meta" style="margin:0 0 4px">Laat leeg wat je niet wilt bijhouden.</p><div class="std" style="grid-template-columns:repeat(2,minmax(0,1fr))">${NUT.map(([k,n,u])=>`<div><label for="g-${k}">${n} (${u})</label><input class="txt" id="g-${k}" inputmode="numeric" value="${goals[k]||''}"></div>`).join('')}</div>
@@ -316,9 +334,9 @@ function draw(m){
   const a=itemsOf(cur),t=total(a),gk=goals.kcal,left=gk?Math.round(gk-t.kcal):null;
   m.innerHTML=`<h1 style="margin-bottom:8px">Voeding</h1>
    <div class="fday"><button class="nb" data-a="fday" data-n="-1" aria-label="Vorige dag">&#8249;</button><b>${esc(dname(cur))}</b><button class="nb r" data-a="fday" data-n="1" aria-label="Volgende dag"${cur>=today()?' disabled':''}>&#8250;</button></div>
-   <button class="hero cb" data-a="fover"><div class="fk"><b>${show(t.kcal,'kcal')}</b><span>${gk?'van '+gk+' kcal':'kcal'}</span><em>${left==null?'':left>=0?'nog '+left:Math.abs(left)+' erboven'}</em></div>
-    ${gk?`<div class="bar"><i style="width:${Math.min(100,t.kcal/gk*100)}%"></i></div>`:''}
-    <div class="fmac l">${NUT.slice(1).map(([k,n])=>`<span><small>${n}</small><b>${show(t[k],'kcal')} g</b>${goals[k]?`<div class="bar"><i style="width:${Math.min(100,t[k]/goals[k]*100)}%${t[k]>=goals[k]&&k==='p'?';background:var(--green)':''}"></i></div><small>van ${goals[k]} g</small>`:''}</span>`).join('')}</div><span class="fmo">Alle voedingsstoffen<i>&#8250;</i></span></button>
+   <div class="hero cb"><button class="cb" data-a="fsrc" data-k="kcal" aria-label="Calorieën per product: ${show(t.kcal,'kcal')} kcal"><div class="fk"><b>${show(t.kcal,'kcal')}</b><span>${gk?'van '+gk+' kcal':'kcal'}</span><em>${left==null?'':left>=0?'nog '+left:Math.abs(left)+' erboven'}</em></div>
+    ${gk?`<div class="bar"><i style="width:${Math.min(100,t.kcal/gk*100)}%"></i></div>`:''}</button>
+    <div class="fmac l">${NUT.slice(1).map(([k,n])=>`<button class="cb" data-a="fsrc" data-k="${k}" aria-label="${n} per product: ${show(t[k],'kcal')} gram"><small class="fgo">${n}<i>&#8250;</i></small><b>${show(t[k],'kcal')} g</b>${goals[k]?`<div class="bar"><i style="width:${Math.min(100,t[k]/goals[k]*100)}%${t[k]>=goals[k]&&k==='p'?';background:var(--green)':''}"></i></div><small>van ${goals[k]} g</small>`:''}</button>`).join('')}</div><button class="cb fmo" data-a="fover">Alle voedingsstoffen<i>&#8250;</i></button></div>
    <button class="big" data-a="fscan">${ico} Barcode scannen</button>
    ${MEALS.map(([k,n])=>{const x=a.filter(q=>q.m===k);return `<div class="fmh"><p class="hd"><b>${n}</b>${x.length?' '+show(total(x).kcal,'kcal')+' kcal · '+Math.round(total(x).p)+' g eiwit':''}</p>${x.length>1?`<button class="nb" data-a="fsave" data-m="${k}">Bewaar</button>`:''}</div><div class="group">${x.map(q=>`<button class="rowb" data-a="fitem" data-id="${esc(q.id)}"><span class="lbl">${esc(q.n)}<small>${recOf(q,q)&&q.s?.[0]?porLbl(q):nl(q.g)+' '+q.u} · ${show(amt(q,'p'))} g eiwit</small></span><span class="fv">${show(amt(q,'kcal'),'kcal')}</span></button>`).join('')}<button class="rowb fadd" data-a="fadd" data-m="${k}">Toevoegen</button></div>`}).join('')}
    ${week()}
@@ -328,6 +346,7 @@ function click(a,t){
   if(a==='fscan')scan(mealNow());
   else if(a==='fadd')add(t.dataset.m);
   else if(a==='fover')overview();
+  else if(a==='fsrc')source(t.dataset.k);
   else if(a==='fsave')saveMeal(t.dataset.m);
   else if(a==='fday'){const d=shift(cur,+t.dataset.n);if(d<=today()){cur=d;render()}}
   else if(a==='fgo'){cur=t.dataset.d;render()}

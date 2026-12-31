@@ -198,7 +198,17 @@ h3{font-size:20px;line-height:1.2;font-weight:600;margin:6px 0 4px}
 .fmac small{font-size:13px;color:var(--mute)}
 .fmac .bar{margin:4px 0}
 .fmo{display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:.5px solid var(--sep);color:var(--blue);font-size:15px;font-weight:600}
-.fmo i{font-style:normal}
+.cb.fmo{display:flex;padding:12px 0 0;min-height:44px;align-items:center}
+.fmo i,.fgo i{font-style:normal}
+.fgo i{color:var(--blue);font-weight:600;margin-left:4px}
+.seg.fsg{grid-template-columns:1fr .8fr 1.3fr .7fr}
+.seg.fsg button{font-size:13px;padding:0 2px}
+.seg.fsg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.fsr{padding:12px 16px}
+.fsr+.fsr{border-top:.5px solid var(--sep)}
+.fsr>div:first-child{display:flex;justify-content:space-between;gap:12px}
+.fsr small{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.fsr .bar{margin:8px 0 0}
 .fnr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;min-height:44px}
 .fnr+.fnr{border-top:.5px solid var(--sep)}
 .fnr small{display:block;font-size:13px;color:var(--mute);font-weight:400}
