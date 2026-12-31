@@ -385,5 +385,7 @@ function restore(d){
   if(!Object.keys(goals).length&&Object.keys(to.goals).length){goals=to.goals;put('state/food',goals)}
   store();return n;
 }
-return {draw,click,pull,dump,restore};
+// voor het beginscherm: totaal van vandaag, doelen en de laatste ingevulde dag
+const day=()=>({t:total(itemsOf(today())),g:goals,last:Object.keys(days).sort().pop()});
+return {draw,click,pull,dump,restore,day};
 };

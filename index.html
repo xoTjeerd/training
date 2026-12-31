@@ -152,12 +152,6 @@ h3{font-size:20px;line-height:1.2;font-weight:600;margin:6px 0 4px}
 .hrow span:last-child{color:var(--mute);text-align:right}
 .empty{text-align:center;color:var(--mute);padding:48px 16px}
 /* menu onderin */
-#mn{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--mat);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom);display:none}
-#mn.on{display:block}
-#mn .wrap{display:grid;padding:0 6px;grid-template-columns:repeat(5,minmax(0,1fr))}
-#mn button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;font-size:11px;font-weight:600;color:var(--mute)}
-#mn button[aria-current]{color:var(--blue)}
-#mn svg{width:24px;height:24px}
 .xr{display:grid;grid-template-columns:minmax(0,1fr) 64px auto;align-items:center;gap:12px}
 .xr .lbl{min-width:0}
 .xr svg{width:64px;height:28px;display:block}
@@ -320,6 +314,31 @@ body:has(#md.on) #ov{color-scheme:dark}
 #mdF .mdz{margin-top:auto;padding-top:20px;display:grid;gap:8px}
 .rowb small.mdo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mdOk:disabled{opacity:.4}
+/* beginscherm, slaap en energie */
+.dgm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dgm button{background:var(--card);border-radius:14px;padding:14px 4px;text-align:center}
+.dgm svg{width:28px;height:28px;color:var(--blue);display:block;margin:0 auto 6px}
+.dgm b{display:block;font-size:14px;font-weight:600}.dgm small{font-size:13px;color:var(--mute)}
+.dgq{display:flex;justify-content:space-between;padding:6px 6px 0;font-size:15px;color:var(--mute)}
+.dgq button:first-child{display:flex;gap:18px;align-items:center;min-height:44px;padding:0}.dgq .nb{font-size:15px}
+.dgq span,.dgs{display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}.dgq svg,.dgs svg{width:18px;height:18px}
+.dgs{min-width:44px;font-weight:600}.dgs svg{color:var(--mute)}.dgs.no{color:var(--mute);font-weight:400}
+#dg{--c:#7d7aff;position:fixed;inset:0;z-index:8;color-scheme:dark;background:radial-gradient(circle at 50% 30%,#1d1b3d,#050510 70%);color:#fff;overflow:auto;display:none;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 24px max(16px,env(safe-area-inset-bottom))}
+#dg.on{display:flex}#dg.en{--c:#ff9f0a;background:radial-gradient(circle at 50% 30%,#33210a,#0a0603 70%)}
+body:has(#dg.on) #ov{color-scheme:dark}
+.dgt{min-height:44px}.dgc{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;max-width:480px;width:100%;margin:0 auto}
+.dgi{color:var(--c);margin:20px 0 10px}.dgi svg{width:46px;height:46px}
+.dgc h2{font-size:26px;line-height:1.2;margin:0;outline:0}.dgv{font-size:min(128px,18vh);font-weight:200;line-height:1.15;font-variant-numeric:tabular-nums}
+.dgv:has(~.no){color:#5b5b66}
+.dgr{position:relative;height:56px;margin-top:12px;touch-action:none;cursor:pointer}
+.dgr::before,.dgr::after{content:"";position:absolute;top:23px;left:0;height:10px;border-radius:5px;background:var(--fill);width:100%}
+.dgr::after{background:var(--c);width:calc(15px + (100% - 30px)*var(--v))}.dgr.no::after{display:none}
+.dgr input{-webkit-appearance:none;appearance:none;position:absolute;z-index:1;inset:0;width:100%;height:56px;margin:0;background:none;pointer-events:none;border-radius:12px}
+.dgr input::-webkit-slider-runnable-track{height:30px}
+.dgr input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgb(0 0 0/.5)}
+.dgr.no input::-webkit-slider-thumb{background:#8e8e93}
+.dgc label{font-size:13px;color:var(--mute);text-align:left;margin:22px 0 6px}
+.dgf{max-width:480px;width:100%;margin:20px auto 0;display:flex;flex-direction:column;align-items:center}.dgf .big:disabled{opacity:.4}.dgf .nb{justify-content:center}
 .mdq{display:grid;gap:8px;margin-top:16px}
 #toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:var(--mat);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 8px 30px rgb(0 0 0/.18);padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90%;text-align:center}
 #toast.on{opacity:1}
@@ -329,7 +348,6 @@ body:has(#md.on) #ov{color-scheme:dark}
 <body>
 <nav><div class="wrap"><span id="navL" style="min-width:88px"></span><span class="t" id="navT"></span><span id="navR" style="min-width:88px;display:flex;justify-content:flex-end"></span></div></nav>
 <main id="mainW"><div class="wrap" id="main"></div></main>
-<div id="mn" role="navigation" aria-label="Menu"><div class="wrap"><button data-a="home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>Trainingen</button><button data-a="exs" data-v="exs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-5M12 20v-9M19 20V5"/></svg>Oefeningen</button><button data-a="body" data-v="body"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M5 15l5-5 4 3 6-7"/></svg>Metingen</button><button data-a="food" data-v="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-1.5-1.6-7-2-7 4.5C5 16.500 8 21 10 21c.8 0 1.200-.5 2-.5s1.200.5 2 .5c2 0 5-4.500 5-9.500C19 5 13.500 5.400 12 7zM12 7c0-2 1-3.500 3-4"/></svg>Voeding</button><button data-a="medi" data-v="medi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5c-2.500 2.500-3.500 5-3.500 7.500S9.500 17.500 12 19c2.500-1.500 3.500-4 3.500-6.500S14.500 7.500 12 5zM8.500 11C6.500 10 4.500 9.800 3 10c.3 5 3.500 9 9 9 5.500 0 8.700-4 9-9-1.500-.2-3.500 0-5.500 1"/></svg>Meditatie</button></div></div>
 <div id="tb"><div class="wrap" id="tbi"></div></div>
 <div id="ov"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="grab"></div><div class="sh"><h4 id="shT"></h4><button class="x" id="shX" aria-label="Sluiten">&#x2715;</button></div><div id="shB"></div></div></div>
 <div id="pl" role="dialog" aria-modal="true" aria-label="Intervalklok">
@@ -341,6 +359,7 @@ body:has(#md.on) #ov{color-scheme:dark}
 <script src="config.js"></script>
 <script src="voeding.js"></script>
 <script src="meditatie.js"></script>
+<script src="dag.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
@@ -582,7 +601,8 @@ let active=ls.get('gym.active',null);
 let prog=ls.get('gym.prog',null)||defProg();
 const migLocal=[migrate(prog),ensure(prog)].some(Boolean);
 if(!active){const od=ls.get('gym.drafts',{});const k=Object.keys(od).find(d=>od[d]?.items?.some(i=>i.log));if(k)active={day:k,items:od[k].items,ts:Date.now()};}
-let view=ls.get('gym.view','home');if(view==='session'&&!active)view='home';
+// openen op Vandaag, behalve tijdens een sessie of als je net nog ergens anders was
+let view=ls.get('gym.view','dash');if(view==='session'?!active:Date.now()-ls.get('gym.viewt',0)>9e5)view='dash';
 let rest=ls.get('gym.rest',90),tEnd=ls.get('gym.tend',0)||0,tInt=null,ac=null;
 let db=null;
 
@@ -651,9 +671,10 @@ const saveProg=()=>{ls.set('gym.prog',prog);put('state/program',prog)};
 // met een account eerst ophalen (pull vult daar aan), anders overschrijft een nieuw of oud apparaat je eigen sjablonen
 if(migLocal){if(sbOn)ls.set('gym.prog',prog);else saveProg();ls.set('gym.active',active)}
 let editing=false;
-const go=v=>{view=v;editing=false;ls.set('gym.view',v);render();scrollTo({top:0})};
+const go=v=>{view=v;editing=false;ls.set('gym.view',v);ls.set('gym.viewt',Date.now());render();scrollTo({top:0})};
 
-const back='<button class="nb" data-a="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Home</button>';
+const back='<button class="nb" data-a="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Trainingen</button>';
+const backD=back.replace('"home"','"dash"').replace('Trainingen','Vandaag');
 const menuBtn='<button class="nb r" data-a="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>';
 
 const infoIco='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l6-3.5z" fill="currentColor" stroke="none"/></svg>';
@@ -735,17 +756,15 @@ function erow(it,i,n){const e=ex(it.ex);
   return `<div class="erow"><button class="minus" data-a="del" data-i="${i}" aria-label="Verwijder ${esc(e.n)}">&#8722;</button><span class="lbl" style="--c:${MG[e.m]||'#8e8e93'}">${esc(e.n)}<small>${esc(e.m)}${it.opt?' · optioneel':''}</small></span>
    <button class="ud" data-a="up" data-i="${i}" ${i?'':'disabled'} aria-label="Omhoog">&#9650;</button><button class="ud" data-a="down" data-i="${i}" ${i<n-1?'':'disabled'} aria-label="Omlaag">&#9660;</button></div>`}
 
-function drawMenu(on){$('mn').classList.toggle('on',on);$('mn').querySelectorAll('button').forEach(b=>{if(b.dataset.v===(['body','exs','food','medi'].includes(view)?view:'home'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
 function render(){
   if(sbOn&&!user)return renderLogin();
-  const m=$('main');$('navR').innerHTML='';$('mainW').className='s';drawMenu(view!=='session');
+  const m=$('main');$('navR').innerHTML='';$('mainW').className='s';
   $('tb').classList.toggle('on',view==='session');
-  if(view==='food')return food.draw(m);
-  if(view==='medi')return medi.draw(m);
-  if(view==='body')return renderBody(m);
-  if(view==='exs')return renderExs(m);
+  if(view==='dash')return dag.draw(m);
+  const sub={food:food.draw,medi:medi.draw,body:renderBody,exs:renderExs,slaap:dag.drawBack}[view];
+  if(sub){$('navT').textContent='';sub(m);$('navL').innerHTML=backD;return}
   if(view==='hist'){
-    $('navL').innerHTML=back;$('navT').textContent='Geschiedenis';
+    $('navL').innerHTML=backD;$('navT').textContent='Geschiedenis';
     m.innerHTML=`<h1>Geschiedenis</h1><p class="sub">${hist.length} ${hist.length===1?'sessie':'sessies'}</p>`+(hist.length?hist.map((h,k)=>`<article class="card"><div class="top"><span class="cap">${esc(DAYN[h.day]||h.day)}</span><div class="mv"><button class="btn red" style="width:auto;border-radius:10px;min-height:36px;padding:0 12px" data-a="hdel" data-i="${k}">Verwijder</button></div></div>
       <h3>${esc(fdate(h.ts,true))}</h3>
       ${h.items.map(x=>`<div class="hrow"><span>${esc(x.n)}</span><span>${x.sets.map(s=>`${s.r??'?'}x${esc(fk(s.kg))}`).join(', ')}</span></div>`).join('')}</article>`).join('')
@@ -769,7 +788,7 @@ function render(){
     drawTimer();
     return;
   }
-  $('navL').innerHTML='';$('navT').textContent='';
+  $('navL').innerHTML=backD;$('navT').textContent='';
   m.innerHTML=`<h1 style="margin-bottom:8px">Trainingen</h1>
    <p class="hd">Lopende sessies</p>
    <div class="group">${active?`<div class="lrow"><button class="rowb" data-a="resume"><span class="lbl">${esc(sname(active))}<small>${dayL(active)}${active.type==='int'?mmss(intSecs(active))+' min':doneN(active)+' van '+needN(active)+' klaar'}</small></span><span class="chev">&#8250;</span></button><button class="xs" data-a="adel" aria-label="Lopende sessie verwijderen">&#x2715;</button></div>`
@@ -785,7 +804,6 @@ function render(){
    ${user?'<p class="note"><button class="nb" style="display:inline-flex;min-height:44px" data-a="logout">Uitloggen</button></p>':''}`;
 }
 function renderLogin(){
-  drawMenu(false);
   $('navL').innerHTML='';$('navT').textContent='';$('navR').innerHTML='';$('tb').classList.remove('on');$('mainW').className='';
   $('main').innerHTML=`<h1>Health HQ</h1><p class="sub">Log in om je trainingen en voeding op al je apparaten te zien.</p>
    <form id="lf" class="group" style="padding:16px;display:grid;gap:12px">
@@ -1280,13 +1298,13 @@ function exportSheet(){
   sheet('Exporteren en back-up',`<p class="meta" style="margin:0 0 12px">${hist.length} afgeronde ${hist.length===1?'sessie':'sessies'}. Op je iPhone kies je daarna bijvoorbeeld Bewaar in Bestanden of Mail.</p>
    <div class="menu">
     <button class="rowb" id="xcsv"><span class="lbl">Trainingen als CSV<small>Opent in Excel of Numbers, een regel per set</small></span><span class="chev">&#8250;</span></button>
-    <button class="rowb" id="xjson"><span class="lbl">Volledige back-up<small>Programma, video's, notities, metingen, voeding, meditaties en alle sessies (JSON)</small></span><span class="chev">&#8250;</span></button>
+    <button class="rowb" id="xjson"><span class="lbl">Volledige back-up<small>Programma, video's, notities, metingen, voeding, meditaties, slaap en energie en alle sessies (JSON)</small></span><span class="chev">&#8250;</span></button>
    </div>
    <p class="hd">Terugzetten</p>
    <div class="menu"><label class="rowb" for="ximp" style="cursor:pointer"><span class="lbl">Back-up terugzetten<small>Voegt sessies uit een back-up toe en zet het programma terug</small></span><span class="chev">&#8250;</span></label></div>
    <input type="file" id="ximp" accept=".json,application/json" style="display:none">`,()=>{
     $('xcsv').onclick=()=>saveFile('trainingen-'+today()+'.csv',csvText(),'text/csv');
-    $('xjson').onclick=()=>saveFile('training-backup-'+today()+'.json',JSON.stringify({app:'gym-training',v:1,exported:new Date().toISOString(),prog,hist,last,body,food:food.dump(),medi:medi.dump()},null,1),'application/json');
+    $('xjson').onclick=()=>saveFile('training-backup-'+today()+'.json',JSON.stringify({app:'gym-training',v:1,exported:new Date().toISOString(),prog,hist,last,body,food:food.dump(),medi:medi.dump(),dag:dag.dump()},null,1),'application/json');
     $('ximp').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;let d;try{d=JSON.parse(await f.text())}catch{return toast('Dit bestand kan ik niet lezen')}
       if(d?.app!=='gym-training'||!Array.isArray(d.hist))return toast('Dit is geen back-up van deze app');
       const nb=(Array.isArray(d.body)?d.body:[]).map(cleanBody).filter(o=>o&&!body.some(x=>x.id===o.id)),mt=n=>n+(n===1?' meting':' metingen');
@@ -1295,7 +1313,7 @@ function exportSheet(){
       const nw=d.hist.filter(h=>h?.id&&!hist.some(x=>x.id===h.id));
       ask('Back-up terugzetten?',`${nw.length} ${nw.length===1?'sessie wordt':'sessies worden'} toegevoegd${nb.length?', net als '+mt(nb.length):''} en je programma, video's en notities worden vervangen door die uit de back-up.`,'Terugzetten',()=>{
         if(d.prog?.days){prog={custom:[],...d.prog};ensure(prog);saveProg()}
-        nb.forEach(putBody);food.restore(d.food);medi.restore(d.medi);
+        nb.forEach(putBody);food.restore(d.food);medi.restore(d.medi);dag.restore(d.dag);
         for(const h of nw){hist.push(h);put('sessions/'+h.id,h)}hist.sort((a,b)=>b.ts-a.ts);ls.set('gym.hist',hist);
         for(const k in d.last||{}){const v=d.last[k];if(v?.ex&&(!last[k]||(v.ts||0)>(last[k].ts||0))){last[k]=v;put('last/'+k,v)}}ls.set('gym.last',last);
         render();toast('Back-up teruggezet: '+nw.length+(nw.length===1?' sessie':' sessies')+' toegevoegd');});
@@ -1306,6 +1324,9 @@ function exportSheet(){
 const food=window.Voeding({ls,esc,num,uid,$,put,del,sheet,close,ask,toast,render,today,setOnClose:f=>{onClose=f},isOpen:()=>ov.classList.contains('on'),weight:()=>body.find(x=>x.kg!=null)?.kg});
 // tab Meditatie staat in meditatie.js
 const medi=window.Meditatie({ls,esc,uid,$,put,del,sheet,close,ask,toast,render});
+// beginscherm, slaap en energie staan in dag.js
+const dag=window.Dag({ls,esc,$,put,del,ask,toast,render,today,busy:()=>view==='session'||!!pl||ov.classList.contains('on')||!!document.querySelector('#md.on'),
+  info:()=>({food:food.day(),busy:!!active,last:hist[0]?.ts,n:hist.length,medi:medi.week(),kg:body.find(x=>x.kg!=null)?.kg})});
 function saveSession(){
   active.items.forEach(syncLog);const done=active.items.filter(i=>i.log&&i.log.length);
   if(!done.length){toast('Vink eerst minstens een set af');return}
@@ -1319,6 +1340,9 @@ function saveSession(){
 document.body.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-a]');if(!t||t.closest('#ov'))return;const i=+t.dataset.i,a=t.dataset.a;
   if(a==='home')return go('home');
+  if(a==='dash')return go('dash');
+  if(a==='slaap')return go('slaap');
+  if(dag.click(a,t))return;
   if(a==='adel')return ask('Lopende sessie verwijderen?','Je ingevulde input van '+DAYN[active.day]+' gaat verloren. Je sjablonen blijven hetzelfde.','Verwijder',()=>{active=null;saveActive();stopT();render()});
   if(a==='hopen')return hopen(i);
   if(a==='export')return exportSheet();
@@ -1394,19 +1418,26 @@ async function pull(n=0){
   last=L;hist=H.sort((a,b)=>b.ts-a.ts);
   body=B.sort((a,b)=>b.ts-a.ts);ls.set('gym.body',body);
   ls.set('gym.last',last);ls.set('gym.hist',hist);
-  food.pull(rows,pending);medi.pull(rows,pending);
+  food.pull(rows,pending);medi.pull(rows,pending);dag.pull(rows,pending);
   if(!ov.classList.contains('on'))render();else setSync('');
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)pull()});
+// een nieuwe dag begint op Vandaag
+let seenDay=today();
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return ls.set('gym.viewt',Date.now());
+  if(seenDay!==today()){seenDay=today();if(view!=='session'&&!ov.classList.contains('on')&&!pl)go('dash')}
+  if(user)pull().finally(ask1)});
+// na het ophalen, zodat je niet iets invult wat je op een ander apparaat al deed
+const ask1=()=>{if(user||!sbOn)dag.prompt()};
 
 if(sb){
   sb.auth.onAuthStateChange((ev,session)=>{
     const was=user?.id;user=session?.user||null;
-    if(user&&user.id!==was){render();pull();pushCheck()}
+    if(user&&user.id!==was){render();pull().finally(ask1);pushCheck()}
     if(!user&&was){ls.set('gym.pending',{});pending={};render()}
   });
-  sb.auth.getSession().then(({data})=>{user=data.session?.user||null;render();if(user){pull();pushCheck()}});
-}else render();
+  sb.auth.getSession().then(({data})=>{user=data.session?.user||null;render();if(user){pull().finally(ask1);pushCheck()}});
+}else{render();ask1()}
 medi.revive();
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));

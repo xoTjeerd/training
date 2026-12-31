@@ -134,5 +134,7 @@ const restore=d=>{for(const o of sorted(Array.isArray(d)?d:[]))if(!list.some(x=>
 function revive(){const r=ls.get('gym.medirun',null);if(run||!r)return;
   if(!(r.t0>0&&r.t0<=Date.now()&&r.pt>=0&&r.plan>=1&&r.plan<=20)||Date.now()-r.t0>6*36e5)return ls.set('gym.medirun',null);
   run=r;if(now()<endAt()){load();if(!run.paused)play()}open()}
-return{draw,click,pull,dump,restore,revive};
+// voor het beginscherm: hoeveel deze week
+const week=()=>tot(list.filter(x=>x.ts>=weekStart()).reduce((a,x)=>a+x.sec,0));
+return{draw,click,pull,dump,restore,revive,week};
 };

@@ -1,8 +1,8 @@
 // Laat de app ook openen zonder (goede) verbinding.
 // Eigen bestanden: eerst het netwerk (zodat updates meteen binnenkomen), anders de opgeslagen kopie.
 // Supabase-verkeer en YouTube gaan er altijd langs.
-const CACHE = 'training-v6';
-const SHELL = ['./', 'index.html', 'config.js', 'voeding.js', 'meditatie.js', 'thema.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
+const CACHE = 'training-v7';
+const SHELL = ['./', 'index.html', 'config.js', 'voeding.js', 'meditatie.js', 'dag.js', 'thema.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'];
 
 self.addEventListener('install', e => {
